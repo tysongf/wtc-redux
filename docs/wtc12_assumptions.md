@@ -1,0 +1,20 @@
+# WTC 1 & WTC 2 assumptions and structural data provenance (`B1`–`B12`)
+
+Generated from `wtc12/data.py` (`docs/wtc12_plan.md` Step 2) after locking `docs/wtc12_preregistration.md`.
+All primary geometry, storey heights, 283-column schedules, 12 steel grades, truss-seat capacities, and
+aircraft-impact severed column lists carry exact NCSTAR citations in `docs/wtc12_sources/nist_facts.md`.
+
+| ID | Input | Baseline value | Units | Status | Sweep | Source | Note |
+|---|---|---|---|---|---|---|---|
+| B1 | 110-storey + roof elevations (WTC 1 = 1,368', WTC 2 = 1,362') | Exact Fig. 2-2 intervals from EL. 310' Concourse | in. | report/drawing |  | NCSTAR 1-1 Fig. 2-2 & §2.2.1; NCSTAR 1-2A Table G-1 | Closes to 0.0 in. at Fl 9 (+104'), Fl 106 (+1,290'), and Roof (+1,368') |
+| B2 | 236 perimeter + 47 core column plan coordinates | 207'-2" ECRL square, 40" pitch, 137'x87' core, WTC 2 rotated 90 deg CCW | in. | report/drawing |  | NCSTAR 1 Fig. 1-3; NCSTAR 1-1 Fig. 2-3 & Fig. 2-12 | All 283 continuous gravity/wind columns modeled explicitly |
+| B3 | Perimeter 14-in. box column & 52-in. spandrel schedule | 14x13.5" 4-plate boxes (0.25" to 2.5" plates) across 12 steel grades (36-100 ksi) | in., ksi | report |  | NCSTAR 1-3A §2.1.1; NCSTAR 1-6C Table 3-1 & Table 6-1a; NCSTAR 1-2A §3.2.6 | Includes 19-tree lobby merge below Fl 9 |
+| B4 | Thin-walled box local plate crippling & folding softening | AISC E7 Q-factor + Wierzbicki-Abramowicz post-buckling folding (s_fold = 1.0) |  | theory/report | P2: x0.75, x1.25, compact | Wierzbicki & Abramowicz (1983); NCSTAR 1-6C Fig. 6-14 | Cross-checked against 3D BLT shell Col 151 crush test |
+| B5 | Staggered 3-col x 3-storey perimeter & core column splices | 4 or 6 A325/A490 bolts (67.7 kip/bolt at 7/8") + milled compression bearing | kip | report | P4: x0.50, x1.50 | NCSTAR 1-1 §2.2.2; NCSTAR 1-3D p. 71; NCSTAR 1-6C Table 6-1b | Staggered so 1/3 of perimeter panels splice per floor; welded+bolted at MERs |
+| B6 | Core 47 column box-to-W14 schedules | Exact per-column transition floors (Fig. 2-12) from 4-plate boxes to W14x730..W14x90 | in. | report/drawing |  | NCSTAR 1-1 Figs. 2-11 & 2-12; NCSTAR 1-3A Table 2-2 | Captures heavy W14x730 corner cols & 22x22..24x48" core boxes |
+| B7 | Floors 107-110 Outrigger Hat Truss | Core planar trusses + 16 welded box outriggers A..P (18x30" & 18x26", Fy=50 ksi) | in., ksi | report |  | NCSTAR 1-2A §3.2.8; NCSTAR 1-3A §2.1.4; NCSTAR 1-6v2 Fig. 8-3 | 4 outriggers per face tying core to Fl 108 spandrel |
+| B8 | Composite 29-in. floor trusses & breakable seats | Equivalent composite beam per 6'-8" double-truss line + Table 5-2..5-5 seat tear-out & walk-off | kip, in. | report | P3: x0.75, x1.25 | NCSTAR 1-6C Tables 5-2 to 5-5 (4.625" ext, 4.0" core walk-off) | Full 4-in. lightweight concrete slab mass carried on breakable floor framing |
+| B9 | Service gravity loads (DL + SDL + 0.25 LL) | 31,257 ft^2 outer + 8,694 ft^2 core slab/SDL/LL + MER equipment + WTC 1 mast | psf, kip | report | P1: LL = 0.0, 0.50 | NCSTAR 1-2B Table 3-1 (~4,410 kip/storey); NCSTAR 1-6v2 Tables 8-2..8-6 | Reproduces Fl 105, Fl 98, Fl 91, Fl 83, Fl 77 & base gravity shares |
+| B10 | Multi-storey dynamic impact & overboard footprint shedding | Two-way Newton's 3rd law contact; detached rubble beyond ECRL + 24" sheds overboard | in. | geometry/assumed | P5: +96", infinite (100% confined) | NCSTAR 1 §1.2.2; Bažant et al. (2008) | Zero nodal mass deletion; tracks intact + confined + shed mass = 100% |
+| B11 | NIST aircraft impact & fire-zone initiation handoff states | Case B (WTC 1 Fl 93-98) & Case D (WTC 2 Fl 77-84) + Case A/C & 20 C gap sweeps | C | report | P6: 20 C, 700 C; P8: WTC 2 tilt | NCSTAR 1-2B Tables 9-3, 9-5; NCSTAR 1-6v1 Tables 5-1..5-4 | Tests post-initiation propagation where NCSTAR 1-6 terminated |
+| B12 | Collapse-phase intrinsic steel damping | 0.5 % of critical at fundamental sway frequency f_1 (~0.09 Hz) | 1/s | assumed | P7: 0 %, 2.0 % | Standard structural steel intrinsic damping | Heavy damping used only during pre-trigger static gravity settle |

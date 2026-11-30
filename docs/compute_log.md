@@ -17,6 +17,7 @@ Hardware for all runs below unless stated: 8 logical CPUs (Intel(R) Core(TM) i5-
 | 2026-11-01T06:52Z | docs/preregistration.md (change log: NIST-replica diagnostic for gate item 5; before any of its runs) | 9d4a8db1f39dba5abaefd55a4f5d9827d4de69bc68dbe6e67205a3774876004c |
 | 2026-11-26T06:16Z | docs/preregistration.md (change log: conditional Phase 3 start recorded) | d0e104390c165922a533327bf069b4deeb35f30538184df42600a7ffeec57ed7 |
 | 2026-11-26T06:16Z | docs/phase3_preregistration.md (Phase 3 finalized; before any Phase 3 calculation) | ae4ef1f3f1dd05ca3b1d7885270c055e7c12709836e6a8afb9d22f8851ff6cf5 |
+| 2026-11-29T19:58Z | docs/wtc12_preregistration.md (WTC 1 & WTC 2 finalized; before any WTC 1 or WTC 2 calculation) | e789c11924390a8e49aeeca20d8dd665466bee782640e66236cffdaf9fba5b4e |
 
 No finite-element run had been made when the first two hashes were recorded. The third was recorded after the first (superseded) baseline run and the fourth after all reported runs; each adds a change-log entry only. The fifth was recorded after all priority-2 runs and before the two follow-up runs it describes; the sixth after those and before any NIST-replica run.
 
@@ -162,3 +163,38 @@ sleeps as well (the half-rate runs took 3.7 to 4.7 h). No result depends on wall
   `Col 80 = +0.2 %`; `Col 81 = -0.5 %`; `Col 76 = +0.3 %`; `Col 78 = +1.2 %`). First vertical superstructure
   period `T_v1 = 0.649 s` fixes pre-registered removal duration `t_r = 0.0649 s` prior to any removal run.
 - Full test suite: `53 passed` (`41` Phase 1 + `8` Phase 3 solver + `4` Phase 3 47-storey building tests).
+
+## WTC 1 & WTC 2: pre-registration, hand calculations, solver verification, and 110-storey 3D model scaffold
+
+### 2026-11-29: Steps 1 to 5 (milestone locked in)
+
+- Archived and SHA-256 verified 10 primary NIST NCSTAR WTC 1 & 2 volumes (`ncstar1.pdf`, `ncstar1-1.pdf`,
+  `ncstar1-1av1.pdf`, `ncstar1-2a.pdf`, `ncstar1-2bv1.pdf`, `ncstar1-2bv2.pdf`, `ncstar1-3a.pdf`, `ncstar1-6v1.pdf`,
+  `ncstar1-6v2.pdf`, `ncstar1-6c.pdf` in `sources/SHA256SUMS`; reproducible fetch script `scripts/fetch_sources.sh`)
+  and compiled page-cited primary fact sheets (`docs/wtc12_sources/nist_facts.md`,
+  `docs/wtc12_sources/literature_notes.md`).
+- Locked `docs/wtc12_preregistration.md` (`e789c11924390a8e49aeeca20d8dd665466bee782640e66236cffdaf9fba5b4e`) and
+  `docs/wtc12_plan.md` at `2026-11-29T19:58Z` above prior to any WTC 1 or WTC 2 calculation.
+- Executed `wtc12/data.py` -> `data/wtc12/{wtc1_geometry,wtc2_geometry,schedules}.json` and
+  `docs/wtc12_assumptions.md` (`B1` to `B12`): exact 110-storey + roof elevations (`1,368'-0"` WTC 1, `1,362'-0"`
+  WTC 2, `0.0 in.` closure error), all 283 continuous columns (`236` perimeter `14-in.` boxes + `47` core box/W14
+  columns with WTC 2's exact `90 deg` CCW plan rotation), 12 steel grades (`36` to `100 ksi`), Outrigger Hat Truss
+  (`A..P`), truss-seat capacities, and `NCSTAR 1-2B` / `1-6` `Case A/B` (WTC 1) & `Case C/D` (WTC 2) impact maps.
+- Executed `wtc12/hand_calcs.py` -> `results/wtc12/hand_calcs.{md,json}`: cumulative service gravity within `0.4` to
+  `4.8 %` of NIST global targets (`WTC 1 Fl 105 = -0.61 %, Fl 91 = +3.09 %`; `WTC 2 Fl 105 = -0.39 %, Fl 77 = -4.76 %`;
+  base `585,150 kip`); whole-storey 283-column folding vs. compact squashing vs. 1-storey drop energy bounds; floor-seat
+  pancake margin (`141.9x` impact-over-seat weld energy); `1.5 ms` column-buckling spike vs. `109.2 ms` block axial wave
+  period & `33.3 ms` camera-frame "missing jolt" filter; WTC 2 `13.2 deg` (core edge) to `29.0 deg` (outer wall) static
+  topple overhang bounds.
+- Extended `wtc7/xfe` (`wtc7/xfe/kernel.c`, `wtc7/xfe/__init__.py`) with `box_beam_section` (exact `A, Ix, Iy`, Bredt
+  closed-cell `J`, local plate crippling `q_cripple`, and Wierzbicki-Abramowicz post-buckling folding `pm_fold`),
+  exact prescribed-actuator work accounting in `integrate()`, and `TowerContact` (`contact_tower`: `128 x 32 x 32` 3D
+  spatial-grid multi-storey dynamic impact with two-body reduced-mass stability and natural geometric `207'-2" x 207'-2"`
+  footprint overboard debris shedding, zero mass deletion).
+- Executed `wtc12/verify_box_crush.py` -> `results/wtc12/verification.{md,json}`: `Col 151` `box_beam_section` (`2 el/storey`,
+  energy error `0.13 %`) matches both the `1,248`-element 3D BLT J2 shell crush model (`peak -8.81 %`, `0-2 in.` crush
+  energy `-9.94 %`, shell energy error `0.023 %`) and NIST `NCSTAR 1-6C Fig. 6-14` (`peak -6.21 %`, `0-2 in.` crush
+  energy `-5.49 %`), passing all pre-registered `10 %` peak / `15 %` crush-energy gates.
+- Scaffolded and verified `wtc12/tower_model.py` (`build_tower_model`, `apply_impact_damage`, `apply_column_gap`,
+  `JoltAndPropagationAudit`) and `tests/test_wtc12_towers.py` + `tests/test_wtc12_xfe.py`: `60 passed` across the entire
+  WTC 7 + WTC 1/2 repository test suite.

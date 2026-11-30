@@ -1,0 +1,128 @@
+{
+  "gravity_budget": {
+    "WTC1": {
+      "base_total_kip": 585150.4,
+      "base_core_pct": 59.0,
+      "base_perim_pct": 41.0,
+      "typ_story_fl95_kip": 4334.1,
+      "checks": [
+        {
+          "floor": 105,
+          "hand_kip": 49344.6,
+          "nist_kip": 49645.0,
+          "diff_pct": -0.61,
+          "perim_pct": 40.7,
+          "core_pct": 59.3
+        },
+        {
+          "floor": 98,
+          "hand_kip": 79362.7,
+          "nist_kip": 73144.0,
+          "diff_pct": 8.5,
+          "perim_pct": 40.2,
+          "core_pct": 59.8
+        },
+        {
+          "floor": 91,
+          "hand_kip": 109744.5,
+          "nist_kip": 106450.0,
+          "diff_pct": 3.09,
+          "perim_pct": 39.9,
+          "core_pct": 60.1
+        }
+      ]
+    },
+    "WTC2": {
+      "base_total_kip": 584146.2,
+      "base_core_pct": 59.0,
+      "base_perim_pct": 41.0,
+      "typ_story_fl95_kip": 4334.1,
+      "checks": [
+        {
+          "floor": 105,
+          "hand_kip": 48551.7,
+          "nist_kip": 48742.0,
+          "diff_pct": -0.39,
+          "perim_pct": 41.3,
+          "core_pct": 58.7
+        },
+        {
+          "floor": 83,
+          "hand_kip": 144180.5,
+          "nist_kip": 124857.0,
+          "diff_pct": 15.48,
+          "perim_pct": 39.9,
+          "core_pct": 60.1
+        },
+        {
+          "floor": 77,
+          "hand_kip": 171766.9,
+          "nist_kip": 180360.0,
+          "diff_pct": -4.76,
+          "perim_pct": 39.8,
+          "core_pct": 60.2
+        }
+      ]
+    }
+  },
+  "col151_crippling": {
+    "area_in2": 16.56,
+    "bt_max": 53.0,
+    "Py_hand_kip": 1153.4,
+    "Py_nist_fig6_14_kip": 1177.0,
+    "Q_aisc_e7": 0.783,
+    "P_peak_hand_kip": 903.2,
+    "P_peak_nist_ansys_kip": 1030.0,
+    "Pm_folding_asymptote_kip": 338.3,
+    "P_2in_nist_ansys_kip": 230.0
+  },
+  "crush_energy_vs_drop": {
+    "WTC1_Fl92": {
+      "M_top_kip": 96000.0,
+      "Py_total_kip": 382709.0,
+      "P_peak_total_kip": 308810.0,
+      "static_safety_factor": 3.22,
+      "P_mean_fold_kip": 125315.0,
+      "fold_over_weight_ratio": 1.305,
+      "W_fold_1story_kip_in": 15522055.0,
+      "PE_drop_1story_kip_in": 13824000.0,
+      "PE_over_Wfold_1story": 0.89,
+      "min_drop_storeys_to_exceed_fold_work": 1.123,
+      "W_compact_squash_bound_kip_in": 46843582.0
+    },
+    "WTC2_Fl76": {
+      "M_top_kip": 180360.0,
+      "Py_total_kip": 530520.0,
+      "P_peak_total_kip": 432644.0,
+      "static_safety_factor": 2.4,
+      "P_mean_fold_kip": 246022.0,
+      "fold_over_weight_ratio": 1.364,
+      "W_fold_1story_kip_in": 30299762.0,
+      "PE_drop_1story_kip_in": 25971840.0,
+      "PE_over_Wfold_1story": 0.86,
+      "min_drop_storeys_to_exceed_fold_work": 1.167,
+      "W_compact_squash_bound_kip_in": 64935677.0
+    }
+  },
+  "floor_seat_pancake": {
+    "outer_floor_weight_kip": 2461.0,
+    "total_seat_vertical_cap_kip": 19974.0,
+    "static_seat_margin": 8.12,
+    "seat_weld_absorption_kip_in": 2497.0,
+    "falling_floor_1story_pe_kip_in": 354384.0,
+    "impact_over_seat_energy_ratio": 141.9
+  },
+  "jolt_and_tilt_bounds": {
+    "wtc1_upper_wave_speed_in_s": 68569.0,
+    "wtc1_wave_transit_s": 0.0273,
+    "wtc1_block_axial_period_s": 0.1092,
+    "impact_velocity_1story_in_s": 333.5,
+    "column_peak_spike_duration_ms": 1.5,
+    "camera_frame_interval_ms": 33.33,
+    "predicted_post_buckling_net_accel_g": -0.305,
+    "chandler_observed_accel_g": 0.64,
+    "wtc2_cg_height_above_fl82_in": 2232.0,
+    "wtc2_crit_topple_angle_core_edge_deg": 13.2,
+    "wtc2_crit_topple_angle_outer_wall_deg": 29.0
+  }
+}

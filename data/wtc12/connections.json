@@ -1,0 +1,50 @@
+{
+  "TRUSS_EXT_LONG": {
+    "desc": "60-ft paired truss exterior seat + gusset weld + 2x5/8 A325 bolts (NCSTAR 1-6C Tbls 5-2, 5-4 #1311/#1411)",
+    "kind": 1,
+    "vcap": 126.0,
+    "ncap": 126.0,
+    "kt": 1400.0,
+    "kc": 7000.0,
+    "kv": 2000.0,
+    "gap_c": 1.5,
+    "walk_ax": 4.625,
+    "walk_lat": 4.0
+  },
+  "TRUSS_EXT_SHORT": {
+    "desc": "35-ft paired truss exterior seat + gusset weld (NCSTAR 1-6C Tbls 5-2, 5-4 #1111)",
+    "kind": 1,
+    "vcap": 104.0,
+    "ncap": 104.0,
+    "kt": 1200.0,
+    "kc": 6500.0,
+    "kv": 1800.0,
+    "gap_c": 1.5,
+    "walk_ax": 4.625,
+    "walk_lat": 4.0
+  },
+  "TRUSS_CORE_SEAT": {
+    "desc": "Paired truss interior channel seat + 2x5/8 A325 bolts (NCSTAR 1-6C Tbls 5-3, 5-5 #15/#21)",
+    "kind": 1,
+    "vcap": 229.0,
+    "ncap": 44.0,
+    "kt": 900.0,
+    "kc": 8000.0,
+    "kv": 2400.0,
+    "gap_c": 0.5,
+    "walk_ax": 4.0,
+    "walk_lat": 3.5
+  },
+  "MER_WF_CONN": {
+    "desc": "MER & beam-framed wide-flange structural connection",
+    "kind": 0,
+    "vcap": 380.0,
+    "ncap": 320.0,
+    "kt": 3000.0,
+    "kc": 12000.0,
+    "kv": 3500.0,
+    "gap_c": 0.25,
+    "walk_ax": 1.5,
+    "walk_lat": 1.5
+  }
+}

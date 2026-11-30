@@ -72,6 +72,11 @@ def load_kernel():
     lib.contact_impact.argtypes = [C.c_int, _ip, _ip, _dp, _dp, _dp, _dp, _dp, _dp,
                                    _dp, _dp, C.c_double, C.c_double, _dp, C.c_double, C.c_double,
                                    _dp, _dp, _dp]
+    lib.contact_tower.argtypes = [C.c_int, _ip, _ip, C.c_int, _ip, _ip,
+                                  _dp, C.c_int, C.c_double,
+                                  _dp, _dp, _dp, _dp,
+                                  C.c_double, C.c_double, C.c_double, C.c_double, C.c_double, C.c_double,
+                                  _ip, _ip, _up, _dp, _dp, _dp]
     lib.stress_update.argtypes = [C.c_void_p, C.c_int, C.c_double, C.c_double, _dp, _dp, C.c_double]
     lib.stress_update.restype = C.c_double
     lib.set_threads.argtypes = [C.c_int]
@@ -163,7 +168,8 @@ NFIB = 16
 
 @dataclass
 class BeamSection:
-    """3D fibre beam-column cross section (padded to NFIB = 16 fibres)."""
+    """3D fibre beam-column cross section (padded to NFIB = 16 fibres), with optional thin-walled
+    local plate crippling factor `q_cripple` and Wierzbicki-Abramowicz folding ratio `pm_fold`."""
     name: str
     yf: np.ndarray      # (NFIB,) weak-axis fibre coords (along e2, across flange width)
     zf: np.ndarray      # (NFIB,) strong-axis fibre coords (along e3, along web depth)
@@ -171,6 +177,9 @@ class BeamSection:
     J: float            # Saint-Venant torsional constant, in^4
     depth: float = 0.0
     width: float = 0.0
+    q_cripple: float = 1.0
+    pm_fold: float = 1.0
+    du_fold: float = 0.0
 
     def __post_init__(self):
         yf = np.asarray(self.yf, float).ravel()
@@ -264,6 +273,96 @@ def w_beam_section(name: str, shape_or_name, kind: str = "bare", pw: float = 0.0
         else:
             J += 2.0 * pw * (pt**3) / 3.0
     return BeamSection(name, yf, zf, Af, J, depth=depth, width=width)
+
+
+def _aisc_e7_plate_q(bt: float, E: float, fy: float) -> float:
+    """Mean effective-width ratio b_e / b for welded box plates (von Karman / Winter unfactored mean curve)."""
+    rt = np.sqrt(E / max(fy, 1.0))
+    lim = 1.49 * rt
+    if bt <= lim:
+        return 1.0
+    q = 2.00 * (rt / bt) * (1.0 - 0.22 * (rt / bt))
+    return float(np.clip(q, 0.25, 1.0))
+
+
+def box_beam_section(name: str, B: float, D: float, tf: float, tw_out: float, tw_in: float | None = None,
+                     E_ref: float = 29700.0, fy_ref: float = 60.0, s_fold: float = 1.0,
+                     compact: bool = False) -> BeamSection:
+    """4-plate welded rectangular box column (`B` along e2, `D` along e3, side flanges `tf`, outer/inner webs
+    `tw_out`, `tw_in`). Uses 4 Gauss points per plate = 16 fibres reproducing exact `A, Ix, Iy` and closed-cell
+    Bredt torsion `J`, plus AISC E7 local plate crippling `q_cripple` & Wierzbicki-Abramowicz folding `pm_fold`."""
+    if tw_in is None:
+        tw_in = tw_out
+    d_clear = max(D - tw_out - tw_in, 0.5)
+    b_clear = max(B - 2.0 * tf, 0.5)
+    A_out = B * tw_out
+    A_in = b_clear * tw_in
+    A_fl = d_clear * tf
+    A_tot = A_out + A_in + 2.0 * A_fl
+
+    z_out_raw = +0.5 * (D - tw_out)
+    z_in_raw = -0.5 * (D - tw_in)
+    z_fl_raw = 0.5 * (tw_in - tw_out) * 0.0 + 0.5 * ((0.5 * D - tw_out) + (-0.5 * D + tw_in))
+    z_bar = (A_out * z_out_raw + A_in * z_in_raw + 2.0 * A_fl * z_fl_raw) / A_tot
+
+    z_out = z_out_raw - z_bar
+    z_in = z_in_raw - z_bar
+    z_fl_mid = z_fl_raw - z_bar
+
+    g4 = 0.5 * np.array([-0.5 - 0.5 / np.sqrt(3.0), -0.5 + 0.5 / np.sqrt(3.0),
+                         +0.5 - 0.5 / np.sqrt(3.0), +0.5 + 0.5 / np.sqrt(3.0)])
+    # Include own-thickness plate inertia (t^2 / 12) in transverse coordinates so Ix, Iy match continuum to 1e-14:
+    z_out_eff = np.sign(z_out) * np.sqrt(z_out**2 + (tw_out**2) / 12.0)
+    z_in_eff = np.sign(z_in) * np.sqrt(z_in**2 + (tw_in**2) / 12.0)
+    y_fl_eff = np.sqrt((0.5 * (B - tf)) ** 2 + (tf**2) / 12.0)
+
+    yf = np.concatenate([B * g4, b_clear * g4, np.full(4, -y_fl_eff), np.full(4, +y_fl_eff)])
+    zf = np.concatenate([np.full(4, z_out_eff), np.full(4, z_in_eff),
+                         z_fl_mid + d_clear * g4, z_fl_mid + d_clear * g4])
+    Af = np.concatenate([np.full(4, 0.25 * A_out), np.full(4, 0.25 * A_in),
+                         np.full(4, 0.25 * A_fl), np.full(4, 0.25 * A_fl)])
+
+    a_enc = max(B - tf, 0.5) * max(D - 0.5 * (tw_out + tw_in), 0.5)
+    perim_ds_t = B / max(tw_out, 0.05) + B / max(tw_in, 0.05) + 2.0 * D / max(tf, 0.05)
+    J = float(4.0 * (a_enc**2) / perim_ds_t)
+
+    if compact:
+        q_c, pm_f, du_f = 1.0, 1.0, 0.0
+    else:
+        q_out = _aisc_e7_plate_q(b_clear / max(tw_out, 0.05), E_ref, fy_ref)
+        q_in = _aisc_e7_plate_q(b_clear / max(tw_in, 0.05), E_ref, fy_ref)
+        q_fl = _aisc_e7_plate_q(d_clear / max(tf, 0.05), E_ref, fy_ref)
+        q_c = float((A_out * q_out + A_in * q_in + 2.0 * A_fl * q_fl) / A_tot)
+        t_mean = A_tot / (2.0 * (B + D))
+        b_mean = 0.5 * (B + D)
+        pm_raw = float(s_fold) * 3.26 * ((t_mean / max(b_mean, 1.0)) ** (2.0 / 3.0))
+        pm_f = float(np.clip(pm_raw, 0.08, q_c))
+        du_f = float(0.022 * b_mean) if pm_f < q_c - 1e-6 else 0.0
+
+    return BeamSection(name, yf, zf, Af, J, depth=D, width=B, q_cripple=q_c, pm_fold=pm_f, du_fold=du_f)
+
+
+@dataclass
+class TowerContact:
+    """Multi-storey 3D spatial-grid dynamic impact contact with natural geometric overboard shedding."""
+    name: str
+    snode: np.ndarray
+    slevel: np.ndarray
+    mnode: np.ndarray
+    mlevel: np.ndarray
+    grid_p: np.ndarray     # (8,) [xmin, xmax, ymin, ymax, zmin_grid, dz_cell, r_cap, z_ground]
+    use_ground: int
+    clr: float
+    alpha: float
+    zeta: float
+    ktf: float
+    mu: float
+    gmax: float
+    head: np.ndarray
+    next_m: np.ndarray
+    shed: np.ndarray
+    ft: np.ndarray
+    out: np.ndarray = field(default_factory=lambda: np.zeros(8))
 
 
 @dataclass
@@ -450,6 +549,7 @@ class Model:
         self.planes: list[PlaneContact] = []
         self.surfaces: list[SurfaceContact] = []
         self.impacts: list[ImpactContact] = []
+        self.tower_contacts: list[TowerContact] = []
         self.spring_sets = []
         self.joint_sets: list[JointSet] = []
         self._fixed = []
@@ -693,7 +793,7 @@ class Model:
             self.s_zf = np.ascontiguousarray(np.array([s.zf for s in self.beam_sections]))
             self.s_Af = np.ascontiguousarray(np.array([s.Af for s in self.beam_sections]))
             self.s_props = np.ascontiguousarray(np.array(
-                [[s.A, s.Ix, s.Iy, s.ymax, s.zmax] for s in self.beam_sections], float
+                [[s.A, s.Ix, s.Iy, s.ymax, s.zmax, s.q_cripple, s.pm_fold, s.du_fold] for s in self.beam_sections], float
             ))
             self.s_J = np.ascontiguousarray(np.array([s.J for s in self.beam_sections], float))
         else:
@@ -706,7 +806,7 @@ class Model:
             self.s_yf = np.zeros((0, NFIB))
             self.s_zf = np.zeros((0, NFIB))
             self.s_Af = np.zeros((0, NFIB))
-            self.s_props = np.zeros((0, 5))
+            self.s_props = np.zeros((0, 8))
             self.s_J = np.zeros(0)
 
         for nd_i, m_i, r_i in self._added_nodal_mass:
@@ -951,6 +1051,33 @@ class Model:
         self._prepared = False
         return ic
 
+    def add_tower_contact(self, name: str, snode, slevel, mnode, mlevel,
+                          xlim=(-1267.0, 1267.0), ylim=(-1267.0, 1267.0),
+                          zmin_grid=-288.0, dz_cell=144.0, r_cap=75.0, clr=18.0,
+                          z_ground=0.0, use_ground=True, mu=0.30, ktf=0.25,
+                          alpha=None, zeta=None, gmax=48.0) -> TowerContact:
+        """Add 3D multi-storey dynamic impact contact with natural geometric overboard debris shedding
+        outside `xlim x ylim` (zero mass deletion; exact Newton's-3rd-law two-body reduced mass)."""
+        sn = np.ascontiguousarray(np.atleast_1d(np.asarray(snode, np.int32)))
+        sl = np.ascontiguousarray(np.broadcast_to(np.asarray(slevel, np.int32), sn.shape).copy())
+        mn = np.ascontiguousarray(np.atleast_1d(np.asarray(mnode, np.int32)))
+        ml = np.ascontiguousarray(np.broadcast_to(np.asarray(mlevel, np.int32), mn.shape).copy())
+        gp = np.ascontiguousarray([xlim[0], xlim[1], ylim[0], ylim[1], zmin_grid, dz_cell, r_cap, z_ground], float)
+        al = self.contact_alpha if alpha is None else float(alpha)
+        zt = self.contact_zeta if zeta is None else float(zeta)
+        tc = TowerContact(
+            name=name, snode=sn, slevel=sl, mnode=mn, mlevel=ml, grid_p=gp,
+            use_ground=1 if use_ground else 0, clr=float(clr), alpha=al, zeta=zt,
+            ktf=float(ktf), mu=float(mu), gmax=float(gmax),
+            head=np.full(128 * 32 * 32, -1, np.int32),
+            next_m=np.full(max(len(mn), 1), -1, np.int32),
+            shed=np.zeros(len(sn), np.uint8),
+            ft=np.zeros((len(sn), 3), float),
+        )
+        self.tower_contacts.append(tc)
+        self._prepared = False
+        return tc
+
     def add_joint_set(self, js: JointSet, adjust_dt=True):
         """Attach a JointSet after finalize() and enforce full nodal Gershgorin Courant stability across all beams + joints."""
         self.joint_sets.append(js)
@@ -1052,6 +1179,11 @@ class Model:
                                ptr(c.clr), ptr(self.x), ptr(self.v), ptr(c.kn), ptr(c.meff), c.ktf, c.mu, ptr(c.cn),
                                None, c.gmax, ptr(c.ft), ptr(self.fint), ptr(c.out))
                               for c in self.impacts]
+        self._args_towers = [(len(c.snode), ptr(c.snode), ptr(c.slevel), len(c.mnode), ptr(c.mnode), ptr(c.mlevel),
+                              ptr(c.grid_p), c.use_ground, c.clr, ptr(self.x), ptr(self.v), ptr(self.mass),
+                              ptr(self.mass_phys), c.alpha, c.zeta, c.ktf, c.mu, None, c.gmax,
+                              ptr(c.head), ptr(c.next_m), ptr(c.shed), ptr(c.ft), ptr(self.fint), ptr(c.out))
+                             for c in self.tower_contacts]
         self._prepared = True
 
     def step(self, lam):
@@ -1082,6 +1214,10 @@ class Model:
             c_ = list(a)
             c_[14] = dt
             L.contact_impact(*c_)
+        for c, a in zip(self.tower_contacts, self._args_towers):
+            c_ = list(a)
+            c_[17] = dt
+            L.contact_tower(*c_)
         ai = self._args_int
         ai[7], ai[16], ai[17] = lam, self.damping, dt
         L.integrate(*ai)
@@ -1102,8 +1238,9 @@ class Model:
         lost = sum(s.lost_energy for s in self.spring_sets) + sum(j.lost_energy for j in self.joint_sets)
         c_diss = (sum(float(c.out[3]) for c in self.planes)
                   + sum(float(c.out[3]) for c in self.surfaces)
-                  + sum(float(c.out[3]) for c in self.impacts))
-        c_el = sum(float(c.out[4]) for c in self.impacts)
+                  + sum(float(c.out[3]) for c in self.impacts)
+                  + sum(float(c.out[3]) for c in self.tower_contacts))
+        c_el = sum(float(c.out[4]) for c in self.impacts) + sum(float(c.out[4]) for c in self.tower_contacts)
         lhs = ke0 + float(self.w_ext) + e_th
         rhs = ke + ie_elem + joint_int + c_el + damping + c_diss + lost
         denom = max(abs(lhs), abs(rhs), 1e-12)

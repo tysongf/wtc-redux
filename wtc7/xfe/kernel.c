@@ -418,7 +418,10 @@ void integrate(int nn, double *x, double *Rnode, double *v, double *w, const dou
                 double vo = vv[k];
                 if (fix[j]) {
                     vv[k] = (fix[j] == 2) ? vpres[j] : 0.0;
-                    if (lam != 0.0 && fpat[j] != 0.0) wext += lam * fpat[j] * 0.5 * (vo + vv[k]) * dt;
+                    if (fix[j] == 2)
+                        wext += fint[j] * 0.5 * (vo + vv[k]) * dt + 0.5 * m * (vv[k] * vv[k] - vo * vo);
+                    else if (lam != 0.0 && fpat[j] != 0.0)
+                        wext += lam * fpat[j] * 0.5 * (vo + vv[k]) * dt;
                 } else {
                     double fp = lam * fpat[j];
                     vv[k] = (a * vo + dt * (fp - fint[j]) / m) * b;
@@ -482,7 +485,10 @@ void integrate(int nn, double *x, double *Rnode, double *v, double *w, const dou
             double vo = *vv;
             if (fix[j]) {
                 *vv = (fix[j] == 2) ? vpres[j] : 0.0;
-                if (lam != 0.0 && fpat[j] != 0.0) wext += lam * fpat[j] * 0.5 * (vo + *vv) * dt;
+                if (fix[j] == 2)
+                    wext += fint[j] * 0.5 * (vo + *vv) * dt + 0.5 * m * ((*vv) * (*vv) - vo * vo);
+                else if (lam != 0.0 && fpat[j] != 0.0)
+                    wext += lam * fpat[j] * 0.5 * (vo + *vv) * dt;
                 continue;
             }
             double fp = lam * fpat[j];
@@ -824,21 +830,40 @@ static inline void rel_rot(const double *e1, const double *e2, const double *e3,
     *th3 = fac * s3;
 }
 
-/* Uniaxial 1D plastic return map when |st| > sy_min; updates *s and returns dep >= 0. */
-static double uniaxial_return(const Mat *m, int k, double T1, double E1, int tens, double st, double *s, double ep0)
+/* Uniaxial 1D plastic return map with optional thin-walled local plate crippling (q_c <= 1)
+ * and Wierzbicki-Abramowicz post-buckling folding softening toward p_m <= q_c over characteristic
+ * compressive plastic strain eps_fold; updates *s and returns dep >= 0. */
+static double uniaxial_return(const Mat *m, int k, double T1, double E1, int tens,
+                              double q_c, double p_m, double eps_fold,
+                              double st, double *s, double ep0)
 {
     double abst = fabs(st), sgn = (st >= 0.0) ? 1.0 : -1.0;
+    const int cripple = (st < 0.0) && (q_c < 0.999999 || p_m < 0.999999);
     double sy, H;
     flow(m, k, T1, ep0, &sy, &H, tens);
+    if (cripple) {
+        double ex = exp(-ep0 / eps_fold);
+        double phi = p_m + (q_c - p_m) * ex;
+        H = H * phi - sy * ((q_c - p_m) / eps_fold) * ex;
+        sy *= phi;
+    }
     if (abst <= sy) { *s = st; return 0.0; }
     double lo = 0.0, hi = abst / E1;
-    double dep = (abst - sy) / (E1 + (H > 0.0 ? H : 0.0));
+    double h_init = (H > -0.5 * E1) ? H : -0.5 * E1;
+    double dep = (abst - sy) / (E1 + (h_init > 0.0 ? h_init : 0.0));
+    if (!(dep > lo && dep < hi)) dep = 0.5 * hi;
     for (int it = 0; it < 30; ++it) {
         flow(m, k, T1, ep0 + dep, &sy, &H, tens);
+        if (cripple) {
+            double ex = exp(-(ep0 + dep) / eps_fold);
+            double phi = p_m + (q_c - p_m) * ex;
+            H = H * phi - sy * ((q_c - p_m) / eps_fold) * ex;
+            sy *= phi;
+        }
         double F = abst - E1 * dep - sy;
         if (fabs(F) <= 1e-11 * (sy + 1.0)) break;
         if (F > 0.0) lo = dep; else hi = dep;
-        double dF = -(E1 + (H > -0.9 * E1 ? H : -0.9 * E1));
+        double dF = -(E1 + (H > -0.85 * E1 ? H : -0.85 * E1));
         double dn = dep - F / dF;
         if (!(dn > lo && dn < hi)) dn = 0.5 * (lo + hi);
         dep = dn;
@@ -857,7 +882,7 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
                  const double *x, const double *Rnode,
                  const double *Tnow, const double *Tprev, const Mat *M,
                  int nfib, const int *snact, const double *syf, const double *szf, const double *sAf,
-                 const double *sProps, /* nsec*5: [A, Ix, Iy, ymax, zmax] */
+                 const double *sProps, /* nsec*8: [A, Ix, Iy, ymax, zmax, q_cripple, pm_fold, du_fold] */
                  const double *sJ,
                  unsigned char *b_plastic, double *bel, /* nb*9: [sbar, k2, k3] x 3 IPs */
                  double *bq, double *bsig, double *bepsp, double *bm1,
@@ -894,7 +919,8 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
         const double L0 = bL0[b];
         const double E0 = Eold[km][gk], E1 = Ecur[km][gk], rE = Rcur[km][gk], nu = M->nu[km];
         const double G0 = E0 / (2.0 * (1.0 + nu)), G1 = E1 / (2.0 * (1.0 + nu));
-        const double *sp = sProps + 5 * (size_t)sec;
+        const double *sp = sProps + 8 * (size_t)sec;
+        const double q_sec = sp[5], pm_sec = sp[6], du_sec = sp[7];
 
         if (fac0 > fac) {
             /* Elastic energy shed by smooth element removal over this cycle */
@@ -978,7 +1004,8 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
             double *el = bel + 9 * (size_t)b;
             double sb1[3], k21[3], k31[3], dk2_arr[3], dk3_arr[3];
             int promote = 0;
-            const double slim = bound_min[km][gk];
+            const double c_min = (q_sec < pm_sec) ? q_sec : pm_sec;
+            const double slim = bound_min[km][gk] * c_min;
             for (int ip = 0; ip < 3; ++ip) {
                 double xi = XI_GL[ip];
                 double bA = (3.0 * xi - 1.0) / L0, bB = (3.0 * xi + 1.0) / L0;
@@ -1028,7 +1055,11 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
         }
 
         if (b_plastic[b]) {
-            const double sb2 = bound2[km][gk], sb2t = bound2t[km][gk];
+            const double c_min = (q_sec < pm_sec) ? q_sec : pm_sec;
+            const double sb2 = bound2[km][gk] * (c_min * c_min), sb2t = bound2t[km][gk];
+            double eps_fold = (du_sec > 0.0) ? (du_sec / L0) : 0.025;
+            double eps_min = 2.0 * sqrt(bound2[km][gk]) / (E1 > 1.0 ? E1 : 1.0);
+            if (eps_fold < eps_min) eps_fold = eps_min;
             const double *yf = syf + (size_t)sec * nfib;
             const double *zf = szf + (size_t)sec * nfib;
             const double *Af = sAf + (size_t)sec * nfib;
@@ -1047,8 +1078,8 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
                     double sf = st, dep = 0.0;
                     if (mkind != 1) {
                         int tens = (mkind == 2) && (st > 0.0);
-                        if (st * st > (tens ? sb2t : sb2)) {
-                            dep = uniaxial_return(M, km, T1, E1, tens, st, &sf, epg[f]);
+                        if (st * st > ((st > 0.0) ? (tens ? sb2t : bound2[km][gk]) : sb2)) {
+                            dep = uniaxial_return(M, km, T1, E1, tens, q_sec, pm_sec, eps_fold, st, &sf, epg[f]);
                             epg[f] += dep;
                         }
                     }
@@ -1390,6 +1421,178 @@ void contact_impact(int ni, const int *snode, const int *mnode, const double *mw
         o5 += 1.0;
     }
     out[0] = o0; out[1] = o1; out[2] = o2; out[3] += o3; out[4] = o4; out[5] = o5;
+}
+
+/* Multi-storey 3D spatial-grid dynamic tower impact contact with natural geometric
+ * overboard debris shedding outside [xmin, xmax] x [ymin, ymax] (zero mass deletion).
+ * Spatial grid dimensions: NZ = 128 vertical bins x NY = 32 x NX = 32 plan cells (131,072 ints).
+ * grid_p[8] = {xmin, xmax, ymin, ymax, zmin_grid, dz_cell, r_cap, z_ground}.
+ * out[0..2] = net contact force on slaves (Fx, Fy, Fz), out[3] += dissipated contact energy,
+ * out[4] = current stored elastic contact energy, out[5] = active tower contact count,
+ * out[6] = current overboard shed physical mass, out[7] = current overboard shed node count. */
+void contact_tower(int ns, const int *snode, const int *slevel,
+                   int nm, const int *mnode, const int *mlevel,
+                   const double *grid_p, int use_ground, double clr,
+                   const double *x, const double *v, const double *mass, const double *mass_phys,
+                   double alpha, double zeta, double ktf, double mu, double dt, double gmax,
+                   int *head, int *next_m, unsigned char *shed, double *ft, double *fint, double *out)
+{
+    enum { NX = 32, NY = 32, NZ = 128, NCELL = 128 * 32 * 32 };
+    const double xmin = grid_p[0], xmax = grid_p[1], ymin = grid_p[2], ymax = grid_p[3];
+    const double zmin_g = grid_p[4], dz_c = grid_p[5] > 1.0 ? grid_p[5] : 144.0;
+    const double r_cap = grid_p[6], r2_cap = r_cap * r_cap, z_gnd = grid_p[7];
+    const double dx_c = (xmax - xmin) > 1.0 ? (xmax - xmin) / 30.0 : 10.0;
+    const double dy_c = (ymax - ymin) > 1.0 ? (ymax - ymin) / 30.0 : 10.0;
+    const int rx = (int)ceil(r_cap / dx_c), ry = (int)ceil(r_cap / dy_c);
+    const int rz = (int)ceil((fabs(clr) + gmax) / dz_c);
+    const double inv_dt2 = 1.0 / (dt * dt);
+
+    memset(head, -1, (size_t)NCELL * sizeof(int));
+    for (int j = 0; j < nm; ++j) {
+        const double *xm = x + 3 * (size_t)mnode[j];
+        if (xm[0] < xmin || xm[0] > xmax || xm[1] < ymin || xm[1] > ymax) {
+            next_m[j] = -1;
+            continue;
+        }
+        int ix = (int)floor((xm[0] - xmin) / dx_c) + 1;
+        int iy = (int)floor((xm[1] - ymin) / dy_c) + 1;
+        int iz = (int)floor((xm[2] - zmin_g) / dz_c);
+        if (ix < 0) ix = 0; else if (ix >= NX) ix = NX - 1;
+        if (iy < 0) iy = 0; else if (iy >= NY) iy = NY - 1;
+        if (iz < 0) iz = 0; else if (iz >= NZ) iz = NZ - 1;
+        int c = (iz * NY + iy) * NX + ix;
+        next_m[j] = head[c];
+        head[c] = j;
+    }
+
+    double o0 = 0, o1 = 0, o2 = 0, o3 = 0, o4 = 0, o5 = 0, o6 = 0, o7 = 0;
+#pragma omp parallel for schedule(static) reduction(+ : o0, o1, o2, o3, o4, o5, o6, o7) if (ns > 256)
+    for (int i = 0; i < ns; ++i) {
+        const int nd_s = snode[i], lv_s = slevel[i];
+        const double *xs = x + 3 * (size_t)nd_s, *vs = v + 3 * (size_t)nd_s;
+        double *f = ft + 3 * (size_t)i;
+
+        /* 1. Natural geometric overboard check outside [xmin, xmax] x [ymin, ymax] */
+        if (xs[0] < xmin || xs[0] > xmax || xs[1] < ymin || xs[1] > ymax) {
+            shed[i] = 1;
+            o6 += mass_phys[nd_s];
+            o7 += 1.0;
+            if (use_ground && xs[2] < z_gnd && xs[2] > z_gnd - gmax) {
+                double g = xs[2] - z_gnd;
+                double ms = mass[nd_s];
+                double kn = alpha * ms * inv_dt2;
+                double cn = 2.0 * zeta * sqrt(kn * ms);
+                double vn = vs[2];
+                double fel = -kn * g;
+                double fn = fel - cn * vn;
+                if (fn < 0.0) fn = 0.0;
+                double fvisc = fn - fel;
+                o3 += -fvisc * (vn + 0.5 * fn * dt / ms) * dt;
+                f[0] = f[1] = f[2] = 0.0;
+#pragma omp atomic
+                fint[6 * (size_t)nd_s + 2] -= fn;
+                o4 += 0.5 * kn * g * g;
+            } else {
+                f[0] = f[1] = f[2] = 0.0;
+            }
+            continue;
+        }
+        shed[i] = 0;
+
+        /* 2. Inside footprint: search 3D spatial neighborhood for closest penetrating lower master node */
+        int ix0 = (int)floor((xs[0] - xmin) / dx_c) + 1;
+        int iy0 = (int)floor((xs[1] - ymin) / dy_c) + 1;
+        int iz0 = (int)floor((xs[2] - zmin_g) / dz_c);
+        int xlo = (ix0 - rx > 0) ? (ix0 - rx) : 0, xhi = (ix0 + rx < NX - 1) ? (ix0 + rx) : (NX - 1);
+        int ylo = (iy0 - ry > 0) ? (iy0 - ry) : 0, yhi = (iy0 + ry < NY - 1) ? (iy0 + ry) : (NY - 1);
+        int zlo = (iz0 - rz > 0) ? (iz0 - rz) : 0, zhi = (iz0 + rz < NZ - 1) ? (iz0 + rz) : (NZ - 1);
+
+        int best_j = -1;
+        double best_score = 1e300;
+        double best_g = 0.0;
+        for (int iz = zlo; iz <= zhi; ++iz) {
+            for (int iy = ylo; iy <= yhi; ++iy) {
+                for (int ix = xlo; ix <= xhi; ++ix) {
+                    for (int j = head[(iz * NY + iy) * NX + ix]; j >= 0; j = next_m[j]) {
+                        if (mlevel[j] >= lv_s) continue;
+                        const int nd_m = mnode[j];
+                        if (nd_m == nd_s) continue;
+                        const double *xm = x + 3 * (size_t)nd_m;
+                        double dx = xs[0] - xm[0], dy = xs[1] - xm[1];
+                        double r2 = dx * dx + dy * dy;
+                        if (r2 > r2_cap) continue;
+                        double g = (xs[2] - xm[2]) - clr;
+                        if (!(g < 0.0 && g > -gmax)) continue;
+                        /* Prefer horizontally closest receiving column/floor node on highest impacted tier */
+                        double score = r2 + 0.25 * g * g;
+                        if (score < best_score) {
+                            best_score = score;
+                            best_j = j;
+                            best_g = g;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (best_j < 0) {
+            if (use_ground && xs[2] < z_gnd + clr && xs[2] > z_gnd + clr - gmax) {
+                double g = xs[2] - (z_gnd + clr);
+                double ms = mass[nd_s];
+                double kn = alpha * ms * inv_dt2;
+                double cn = 2.0 * zeta * sqrt(kn * ms);
+                double vn = vs[2];
+                double fel = -kn * g;
+                double fn = fel - cn * vn;
+                if (fn < 0.0) fn = 0.0;
+                double fvisc = fn - fel;
+                o3 += -fvisc * (vn + 0.5 * fn * dt / ms) * dt;
+                f[0] = f[1] = f[2] = 0.0;
+#pragma omp atomic
+                fint[6 * (size_t)nd_s + 2] -= fn;
+                o2 += fn;
+                o4 += 0.5 * kn * g * g;
+                o5 += 1.0;
+            } else {
+                f[0] = f[1] = f[2] = 0.0;
+            }
+            continue;
+        }
+
+        const int nd_m = mnode[best_j];
+        const double *vm = v + 3 * (size_t)nd_m;
+        double ms = mass[nd_s], mm = mass[nd_m];
+        double meff = (ms * mm) / (ms + mm);
+        double kn = alpha * meff * inv_dt2;
+        double cn = 2.0 * zeta * sqrt(kn * meff);
+        static const double n_up[3] = {0.0, 0.0, 1.0};
+
+        double vrel[3] = {vs[0] - vm[0], vs[1] - vm[1], vs[2] - vm[2]};
+        double vn = vrel[2];
+        double fel = -kn * best_g;
+        double fn = fel - cn * vn;
+        if (fn < 0.0) fn = 0.0;
+        double fvisc = fn - fel;
+        o3 += -fvisc * (vn + 0.5 * fn * dt / meff) * dt;
+        double kt = ktf * kn;
+        double vt[3] = {vrel[0], vrel[1], 0.0};
+        if (mu > 0.0 && kt > 0.0)
+            o3 += friction(f, n_up, fn, vt, kt, mu, dt);
+        else
+            f[0] = f[1] = f[2] = 0.0;
+
+        double F[3] = {f[0], f[1], fn + f[2]};
+        for (int k = 0; k < 3; ++k) {
+#pragma omp atomic
+            fint[6 * (size_t)nd_s + k] -= F[k];
+#pragma omp atomic
+            fint[6 * (size_t)nd_m + k] += F[k];
+        }
+        o0 += F[0]; o1 += F[1]; o2 += F[2];
+        o4 += 0.5 * kn * best_g * best_g + ((mu > 0.0 && kt > 0.0) ? 0.5 * dot(f, f) / kt : 0.0);
+        o5 += 1.0;
+    }
+    out[0] = o0; out[1] = o1; out[2] = o2; out[3] += o3; out[4] = o4; out[5] = o5; out[6] = o6; out[7] = o7;
 }
 
 #ifdef _OPENMP

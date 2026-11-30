@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../sources"
 mkdir -p nist errata faq text
 base=https://nvlpubs.nist.gov/nistpubs/Legacy/NCSTAR
-for f in ncstar1-9 ncstar1-9a ncstar1a ncstar1-3d; do
+for f in ncstar1-9 ncstar1-9a ncstar1a ncstar1-3d ncstar1 ncstar1-1 ncstar1-1av1 ncstar1-2a ncstar1-2bv1 ncstar1-2bv2 ncstar1-3a ncstar1-6v1 ncstar1-6v2 ncstar1-6c; do
   [ -s nist/$f.pdf ] || curl -fsSL --max-time 600 -o nist/$f.pdf "$base/$f.pdf"
 done
 # combined January 2009, April 2012 and June 2012 errata to NCSTAR 1-9

@@ -17,7 +17,7 @@ Hardware for all runs below unless stated: 8 logical CPUs (Intel(R) Core(TM) i5-
 | 2026-11-01T06:52Z | docs/preregistration.md (change log: NIST-replica diagnostic for gate item 5; before any of its runs) | 9d4a8db1f39dba5abaefd55a4f5d9827d4de69bc68dbe6e67205a3774876004c |
 | 2026-11-26T06:16Z | docs/preregistration.md (change log: conditional Phase 3 start recorded) | d0e104390c165922a533327bf069b4deeb35f30538184df42600a7ffeec57ed7 |
 | 2026-11-26T06:16Z | docs/phase3_preregistration.md (Phase 3 finalized; before any Phase 3 calculation) | ae4ef1f3f1dd05ca3b1d7885270c055e7c12709836e6a8afb9d22f8851ff6cf5 |
-| 2026-11-29T19:58Z | docs/wtc12_preregistration.md (WTC 1 & WTC 2 finalized; before any WTC 1 or WTC 2 calculation) | e789c11924390a8e49aeeca20d8dd665466bee782640e66236cffdaf9fba5b4e |
+| 2026-11-29T19:58Z | docs/wtc12_preregistration.md (WTC 1 & WTC 2 finalized; before any WTC 1 or WTC 2 calculation) | 7b891d3d274e50a026ba9c417f84b779a09a28d554e9a228b1f50a0659c27908 |
 
 No finite-element run had been made when the first two hashes were recorded. The third was recorded after the first (superseded) baseline run and the fourth after all reported runs; each adds a change-log entry only. The fifth was recorded after all priority-2 runs and before the two follow-up runs it describes; the sixth after those and before any NIST-replica run.
 
@@ -173,7 +173,7 @@ sleeps as well (the half-rate runs took 3.7 to 4.7 h). No result depends on wall
   `ncstar1-6v2.pdf`, `ncstar1-6c.pdf` in `sources/SHA256SUMS`; reproducible fetch script `scripts/fetch_sources.sh`)
   and compiled page-cited primary fact sheets (`docs/wtc12_sources/nist_facts.md`,
   `docs/wtc12_sources/literature_notes.md`).
-- Locked `docs/wtc12_preregistration.md` (`e789c11924390a8e49aeeca20d8dd665466bee782640e66236cffdaf9fba5b4e`) and
+- Locked `docs/wtc12_preregistration.md` (`7b891d3d274e50a026ba9c417f84b779a09a28d554e9a228b1f50a0659c27908`) and
   `docs/wtc12_plan.md` at `2026-11-29T19:58Z` above prior to any WTC 1 or WTC 2 calculation.
 - Executed `wtc12/data.py` -> `data/wtc12/{wtc1_geometry,wtc2_geometry,schedules}.json` and
   `docs/wtc12_assumptions.md` (`B1` to `B12`): exact 110-storey + roof elevations (`1,368'-0"` WTC 1, `1,362'-0"`

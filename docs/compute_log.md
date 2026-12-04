@@ -253,3 +253,25 @@ sleeps as well (the half-rate runs took 3.7 to 4.7 h). No result depends on wall
   - Pre-impact static DCRs in both towers were low (`22.8 %–25.9 %` perimeter, `25.8 %–29.2 %` core), ruling out insufficient column sizing or excess gravity weight.
   - Both `20 °C` runs failed via perimeter zippering at the edge of the opening at `t = 0.15 s` (`Col 110/152 @ Fl 97` on WTC 1; `Col 406/441 @ Fl 83` on WTC 2) due to three compounded factors: applying NIST's summary hole as a flat `4–6` storey rectangle rather than the real banked diagonal wing gash, a `0.05 s` shock removal (`~2×` DLF vs. real `0.6–0.7 s` impact / NIST static step), and Wierzbicki–Abramowicz thin-walled plate-folding softening (omitted by NIST in `NCSTAR 1-6C`).
   - Documented verified NIST spec contradictions/errata/overrides (`NCSTAR 1` `35+2` vs `1-6v2` `"41 (112..151)"`, `1-6v1` Finding 29 `"WTC 1"` typo, `1-2A §2.5.5` drawing errors, `1-3A/D` grade/yield scatter, `1-6v2` artificial WTC 1 Hat Truss strengthening, WTC 2 elastic super-element, zero spandrel/floor CTE, and WTC 7 `NCSTAR 1-9` errata).
+
+### 2026-12-03 (night): Lock Pre-Registration for WTC 1/2 Impact Damage (`Part A`) & Fire Initiation (`Part B`)
+
+- **Pre-registration locked & hashed prior to any `wtc_impact` calculation:**
+  - `docs/impact_init_preregistration.md` SHA-256: `7f29c426a64e24ece714db7a847cab8615365c87ac346e519afdddfab03aa3b5`
+  - Prior locked hashes verified untouched: `docs/wtc12_preregistration.md` (`7b891d3d...`), `docs/phase3_preregistration.md` (`ae4ef1f3...`).
+  - Fact sheets compiled in `docs/impact_init_sources/aircraft_impact_facts.md` and `docs/impact_init_sources/fire_thermal_facts.md`; architecture & ordered steps in `docs/impact_init_plan.md`.
+
+### 2026-12-04: Part A First-Principles Impact Maps & Part B Gate 1 (`20 °C` Survival)
+
+- **Component Ballistic Verification (`.venv/bin/python wtc_impact/verify_impact_components.py` -> `results/impact_init/impact_verification.{json,md}`):**
+  - `4 / 4 MATCH` between analytical rigid-plastic/hydrodynamic cutting physics (`penetration_physics.py`) and 3D dynamic `wtc7.xfe` benchmarks: `WTC1_InboardWingFuel_vs_Col130_443mph` (`SEVERED`), `WTC1_DryWingtip_vs_Col108_443mph` (`INTACT`), `WTC1_EngineCore_vs_Core504_W14_360mph` (`SEVERED`), `WTC2_EngineCore_vs_Core1001_Box_440mph` (`SEVERED`).
+- **Part A Blind Impact Penetration Maps (`.venv/bin/python wtc_impact/run_impact.py` -> `results/impact_init/impact_maps.json`, `impact_report.md`, `docs/impact_init_assumptions.md`):**
+  - `WTC1_Baseline`: `33` entry+exit perimeter columns severed (within `5.7 %` of `NCSTAR 1` `35–37`, `Fl 94–98` diagonal slit + South exit `Cols 330–332`), `1` core severed (`503`; `1–4` across `Low`–`High`), `18/47` SFRM core columns stripped.
+  - `WTC2_Baseline`: `31` entry+exit perimeter columns severed+heavy (within `6.1 %` of `NCSTAR 1` `33–34`, `Fl 78–83` diagonal slit + NE exit `Cols 251–254`), `2` severed + `1` heavy core (`1002, 1003, 902`; `2–4` across `Low`–`High`), `14/47` SFRM core columns stripped.
+- **Part B Gate 1 — Post-Impact `20 °C` Diagonal-Gash Survival (`.venv/bin/python wtc_impact/verify_post_impact_20c.py` -> `results/impact_init/post_impact_20c.{json,md}`):**
+  - Settled 110-storey pre-initiation checkpoints (`build_initiation_tower()`: `compact_boxes=True`, `52-in.` spandrels with shear-equivalent `SP_*` modulus, slab diaphragm + bridging + diagonal ties, seated `MER_WF_CONN`, `164.5 s` each): `WTC 1` (`added_mass = 0.0537 %`, `KE/IE = 0.00009 %`, `detached = 0`, `err = 0.00011 %`), `WTC 2` (`added_mass = 0.0426 %`, `KE/IE = 0.00010 %`, `detached = 0`, `err = 0.00013 %`).
+  - `6.0 s` post-impact ambient (`20 °C`) runs with physical `0.58–0.72 s` cosine load/orphan transit ramp (`wall = 470.9–930.6 s`):
+    - **`W1_diag_20C_Baseline`: `STANDS`** (`drop = 0.71 in.`, `v_z = -2.71 in./s`, `tilt = (-0.00° E, -0.01° S)`, `KE/IE = 0.441 %`, `err = 0.350 %`, `DCR = (0.717, 0.567)` -> saved `wtc1_Baseline_post_impact.npz`).
+    - **`W2_diag_20C_Baseline`: `STANDS`** (`drop = 0.48 in.`, `v_z = +0.01 in./s`, `tilt = (+0.02° E, +0.02° S)`, `KE/IE = 0.303 %`, `err = 0.015 %`, `DCR = (0.651, 0.588)` -> saved `wtc2_Baseline_post_impact.npz`).
+    - Brackets: `W1_diag_20C_Low` **`STANDS`** (`0.66 in.`, `0.331 %`), `W1_diag_20C_High` **`STANDS`** (`0.83 in.`, `0.728 %`), `W2_diag_20C_Low` **`STANDS`** (`0.47 in.`, `1.081 %`), `W2_diag_20C_High` **`LOCAL_FAILURE_ARREST`** (`0.51 in.`, `+0.24 in./s`, `2.105 %`).
+  - **Root-cause confirmation (`Q2`):** Both towers stand stably at `20 °C` with under `1 in.` roof settlement once the physical diagonal slit, true `52-in.` spandrel `Mp`, intact-floor slab continuity, `compact_boxes=True`, and `0.6–0.7 s` impact ramp replace the flat rectangle + `0.05 s` shock + fibre box-folding trigger.

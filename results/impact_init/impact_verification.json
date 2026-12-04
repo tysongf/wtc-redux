@@ -1,0 +1,90 @@
+[
+  {
+    "tag": "WTC1_InboardWingFuel_vs_Col130_443mph",
+    "analytical": {
+      "d_frac": 2.738741874299625,
+      "v_res_ips": 6819.43906509464,
+      "m_res_lb": 1091.6023475,
+      "severed": true,
+      "force_ratio": 1.366922011936409,
+      "e_ratio": 3.6516558323994994
+    },
+    "fem": {
+      "tag": "WTC1_InboardWingFuel_vs_Col130_443mph",
+      "severed_fem": true,
+      "t_rupt_ms": 4.012,
+      "max_plastic_strain": 0.1577,
+      "v0_mph": 443.0,
+      "v_res_mph": 363.9,
+      "e_absorbed_kip_in": 26889.2,
+      "e_cut_analytical_kip_in": 15845.3,
+      "mid_disp_in": 4.41
+    }
+  },
+  {
+    "tag": "WTC1_DryWingtip_vs_Col108_443mph",
+    "analytical": {
+      "d_frac": 0.04933944730212793,
+      "v_res_ips": 4249.256,
+      "m_res_lb": 70.0,
+      "severed": false,
+      "force_ratio": 0.24771133299217912,
+      "e_ratio": 0.24344372215996662
+    },
+    "fem": {
+      "tag": "WTC1_DryWingtip_vs_Col108_443mph",
+      "severed_fem": false,
+      "t_rupt_ms": null,
+      "max_plastic_strain": 0.0,
+      "v0_mph": 443.0,
+      "v_res_mph": -2.8,
+      "e_absorbed_kip_in": 5510.4,
+      "e_cut_analytical_kip_in": 15845.3,
+      "mid_disp_in": 0.04
+    }
+  },
+  {
+    "tag": "WTC1_EngineCore_vs_Core504_W14_360mph",
+    "analytical": {
+      "d_frac": 3.004275709764905,
+      "v_res_ips": 5405.964575044675,
+      "m_res_lb": 8560.194688,
+      "severed": true,
+      "force_ratio": 8.28947491128374,
+      "e_ratio": 3.755344637206131
+    },
+    "fem": {
+      "tag": "WTC1_EngineCore_vs_Core504_W14_360mph",
+      "severed_fem": true,
+      "t_rupt_ms": 3.363,
+      "max_plastic_strain": 0.3482,
+      "v0_mph": 360.0,
+      "v_res_mph": 276.3,
+      "e_absorbed_kip_in": 175114.2,
+      "e_cut_analytical_kip_in": 96490.3,
+      "mid_disp_in": 22.86
+    }
+  },
+  {
+    "tag": "WTC2_EngineCore_vs_Core1001_Box_440mph",
+    "analytical": {
+      "d_frac": 1.4745929728956195,
+      "v_res_ips": 5236.536215337109,
+      "m_res_lb": 9224.3632,
+      "severed": true,
+      "force_ratio": 3.7934052123502418,
+      "e_ratio": 1.8432412161195242
+    },
+    "fem": {
+      "tag": "WTC2_EngineCore_vs_Core1001_Box_440mph",
+      "severed_fem": true,
+      "t_rupt_ms": 7.825,
+      "max_plastic_strain": 0.1407,
+      "v0_mph": 440.0,
+      "v_res_mph": 201.2,
+      "e_absorbed_kip_in": 503639.1,
+      "e_cut_analytical_kip_in": 293664.5,
+      "mid_disp_in": 7.5
+    }
+  }
+]

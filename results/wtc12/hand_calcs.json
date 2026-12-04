@@ -1,66 +1,66 @@
 {
   "gravity_budget": {
     "WTC1": {
-      "base_total_kip": 585150.4,
+      "base_total_kip": 548344.8,
       "base_core_pct": 59.0,
       "base_perim_pct": 41.0,
-      "typ_story_fl95_kip": 4334.1,
+      "typ_story_fl95_kip": 3984.1,
       "checks": [
         {
           "floor": 105,
-          "hand_kip": 49344.6,
+          "hand_kip": 50136.3,
           "nist_kip": 49645.0,
-          "diff_pct": -0.61,
-          "perim_pct": 40.7,
-          "core_pct": 59.3
+          "diff_pct": 0.99,
+          "perim_pct": 40.4,
+          "core_pct": 59.6
         },
         {
           "floor": 98,
-          "hand_kip": 79362.7,
+          "hand_kip": 77704.4,
           "nist_kip": 73144.0,
-          "diff_pct": 8.5,
-          "perim_pct": 40.2,
-          "core_pct": 59.8
+          "diff_pct": 6.23,
+          "perim_pct": 40.0,
+          "core_pct": 60.0
         },
         {
           "floor": 91,
-          "hand_kip": 109744.5,
+          "hand_kip": 105636.3,
           "nist_kip": 106450.0,
-          "diff_pct": 3.09,
-          "perim_pct": 39.9,
-          "core_pct": 60.1
+          "diff_pct": -0.76,
+          "perim_pct": 39.7,
+          "core_pct": 60.3
         }
       ]
     },
     "WTC2": {
-      "base_total_kip": 584146.2,
+      "base_total_kip": 547340.6,
       "base_core_pct": 59.0,
       "base_perim_pct": 41.0,
-      "typ_story_fl95_kip": 4334.1,
+      "typ_story_fl95_kip": 3984.1,
       "checks": [
         {
           "floor": 105,
-          "hand_kip": 48551.7,
+          "hand_kip": 49343.3,
           "nist_kip": 48742.0,
-          "diff_pct": -0.39,
-          "perim_pct": 41.3,
-          "core_pct": 58.7
+          "diff_pct": 1.23,
+          "perim_pct": 40.9,
+          "core_pct": 59.1
         },
         {
           "floor": 83,
-          "hand_kip": 144180.5,
+          "hand_kip": 137272.4,
           "nist_kip": 124857.0,
-          "diff_pct": 15.48,
-          "perim_pct": 39.9,
-          "core_pct": 60.1
+          "diff_pct": 9.94,
+          "perim_pct": 39.7,
+          "core_pct": 60.3
         },
         {
           "floor": 77,
-          "hand_kip": 171766.9,
+          "hand_kip": 162806.7,
           "nist_kip": 180360.0,
-          "diff_pct": -4.76,
-          "perim_pct": 39.8,
-          "core_pct": 60.2
+          "diff_pct": -9.73,
+          "perim_pct": 39.6,
+          "core_pct": 60.4
         }
       ]
     }

@@ -4,17 +4,17 @@ Computed after locking `docs/wtc12_preregistration.md` in `docs/compute_log.md`,
 
 ## 1. Tower cumulative service gravity vs. NIST (`DL + SDL + 0.25 LL`)
 
-- **WTC 1 Base (`Floor 1`):** `585,150 kip` (`59.0 %` core / `41.0 %` perimeter vs. NIST `53 % / 47 %`; typical Floor 95 weight = `4,334 kip` vs. NIST `4,410 kip`).
-- **WTC 2 Base (`Floor 1`):** `584,146 kip` (`59.0 %` core / `41.0 %` perimeter).
+- **WTC 1 Base (`Floor 1`):** `548,345 kip` (`59.0 %` core / `41.0 %` perimeter vs. NIST `53 % / 47 %`; typical Floor 95 weight = `3,984 kip` vs. NIST `4,410 kip`).
+- **WTC 2 Base (`Floor 1`):** `547,341 kip` (`59.0 %` core / `41.0 %` perimeter).
 
 | Tower & Level | Hand Calc (`kip`) | NIST Reference (`kip`) | Diff | Perimeter / Core Split |
 |---|---|---|---|---|
-| WTC 1 Floor 105 | `49,345` | `49,645` | `-0.61 %` | `40.7 %` / `59.3 %` |
-| WTC 1 Floor 98 | `79,363` | `73,144` | `+8.50 %` | `40.2 %` / `59.8 %` |
-| WTC 1 Floor 91 | `109,744` | `106,450` | `+3.09 %` | `39.9 %` / `60.1 %` |
-| WTC 2 Floor 105 | `48,552` | `48,742` | `-0.39 %` | `41.3 %` / `58.7 %` |
-| WTC 2 Floor 83 | `144,180` | `124,857` | `+15.48 %` | `39.9 %` / `60.1 %` |
-| WTC 2 Floor 77 | `171,767` | `180,360` | `-4.76 %` | `39.8 %` / `60.2 %` |
+| WTC 1 Floor 105 | `50,136` | `49,645` | `+0.99 %` | `40.4 %` / `59.6 %` |
+| WTC 1 Floor 98 | `77,704` | `73,144` | `+6.23 %` | `40.0 %` / `60.0 %` |
+| WTC 1 Floor 91 | `105,636` | `106,450` | `-0.76 %` | `39.7 %` / `60.3 %` |
+| WTC 2 Floor 105 | `49,343` | `48,742` | `+1.23 %` | `40.9 %` / `59.1 %` |
+| WTC 2 Floor 83 | `137,272` | `124,857` | `+9.94 %` | `39.7 %` / `60.3 %` |
+| WTC 2 Floor 77 | `162,807` | `180,360` | `-9.73 %` | `39.6 %` / `60.4 %` |
 
 ## 2. Single box column `Col 151` (`14×13.5×0.25 in.`) crippling vs. `NCSTAR 1-6C Fig. 6-14`
 

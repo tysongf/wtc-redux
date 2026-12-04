@@ -86,19 +86,22 @@ def build_tower_elevations(tower: int = 1) -> dict[int, dict]:
         if fl in (3, 4, 5, 6):
             # Core-only lobby floors (open atrium outside core)
             dl_out, ll_out, dl_core, ll_core, grp = (0.0, 0.0, 92.0, 75.0, "lobby_core_only")
+        elif fl in (108, 109):
+            # Top 2-storey mechanical room + water tanks + broadcasting/elevator machinery (NCSTAR 1-2A Table 4-1 & 1-6C Stage 2)
+            dl_out, ll_out, dl_core, ll_core, grp = (285.0, 75.0, 295.0, 75.0, "mer")
         elif fl in mer_floors:
-            # Heavy 6-in. + 2-in. normal-weight concrete + mechanical chillers/transformers/tanks SDL
-            dl_out, ll_out, dl_core, ll_core, grp = (265.0, 75.0, 255.0, 75.0, "mer")
+            # Heavy 6-in. + 2-in. normal-weight concrete + mechanical equipment SDL (NCSTAR 1-2A Table 4-1)
+            dl_out, ll_out, dl_core, ll_core, grp = (245.0, 75.0, 235.0, 75.0, "mer")
         elif fl == 111:
             # Main roof + bulkhead / window-rig / chiller / antenna pad (WTC 1 carries +720 kip 360-ft telecom mast!)
-            dl_out, ll_out, dl_core, ll_core, grp = (110.0, 40.0, 150.0, 40.0, "roof")
+            dl_out, ll_out, dl_core, ll_core, grp = (105.0, 40.0, 145.0, 40.0, "roof")
         elif fl in (44, 78, 107, 110):
             # Skylobbies, observation deck, restaurant, TV studio
-            dl_out, ll_out, dl_core, ll_core, grp = (76.0, 75.0, 108.0, 80.0, "skylobby_public")
+            dl_out, ll_out, dl_core, ll_core, grp = (68.0, 75.0, 102.0, 80.0, "skylobby_public")
         else:
-            # Typical composite lightweight-concrete truss floor (41.5 psf slab/deck + 19.5 psf partitions/MEP/SFRM = 61.0 psf outer;
-            # 56.25 psf 4.5-in. NW core slab + 41.75 psf core walls/MEP = 98.0 psf core; design reduced LL ~ 55 / 78 psf)
-            dl_out, ll_out, dl_core, ll_core, grp = (61.0, 55.0, 98.0, 78.0, "truss_tenant")
+            # Typical composite lightweight-concrete truss floor (41.5 psf slab/deck + 11.5 psf service SDL = 53.0 psf outer;
+            # 56.25 psf 4.5-in. NW core slab + 36.25 psf core walls/MEP = 92.5 psf core; reduced design LL ~ 50 / 72 psf)
+            dl_out, ll_out, dl_core, ll_core, grp = (53.0, 50.0, 92.5, 72.0, "truss_tenant")
 
         out[fl] = dict(
             level=fl,

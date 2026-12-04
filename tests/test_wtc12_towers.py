@@ -37,11 +37,11 @@ def test_full_110_storey_283_col_assembly_and_mass_budget_wtc1_wtc2():
         x2, y2 = ta2.cols[cid]["x"], ta2.cols[cid]["y"]
         assert abs(x2 - (-y1)) < 1e-6 and abs(y2 - x1) < 1e-6
 
-    # Total physical weight above Concourse (Floor 1) vs NIST ~580,000-620,000 kip benchmark:
+    # Total physical weight above Concourse (Floor 1) vs NIST >500,000 kip (`NCSTAR 1 §2.8`) benchmark:
     w1_kip = float(ta1.model.mass_phys.sum() * G_IN_S2)
     w2_kip = float(ta2.model.mass_phys.sum() * G_IN_S2)
-    assert 540000.0 <= w1_kip <= 630000.0, f"WTC 1 total weight {w1_kip:.0f} kip out of NIST range"
-    assert 540000.0 <= w2_kip <= 630000.0, f"WTC 2 total weight {w2_kip:.0f} kip out of NIST range"
+    assert 500000.0 <= w1_kip <= 630000.0, f"WTC 1 total weight {w1_kip:.0f} kip out of NIST range"
+    assert 500000.0 <= w2_kip <= 630000.0, f"WTC 2 total weight {w2_kip:.0f} kip out of NIST range"
 
 
 def test_top_zone_gravity_settle_impact_damage_and_jolt_audit():

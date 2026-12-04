@@ -1,0 +1,140 @@
+{
+  "WTC1": {
+    "tower": 1,
+    "nodes": 65636,
+    "dofs": 393816,
+    "beams": 104836,
+    "breakable_seats": 1872,
+    "breakable_splices": 1221,
+    "dt_s": 0.000221,
+    "added_mass_pct": 1.846,
+    "settle_wall_s": 78.8,
+    "ke_over_ie_pct": 0.0018,
+    "roof_max_vz_in_s": 0.0232,
+    "roof_uz_in": -5.96,
+    "detached_seats": 0,
+    "detached_splices": 0,
+    "energy_rel_error_pct": 0.0001,
+    "base_reaction": {
+      "total_kip": 526002.8,
+      "perim_kip": 259458.8,
+      "core_kip": 266544.0,
+      "perim_pct": 49.33,
+      "core_pct": 50.67
+    },
+    "gravity_checks": [
+      {
+        "floor": 105,
+        "label": "NCSTAR 1-6v2 Fl 105",
+        "model_kip": 48241.9,
+        "nist_kip": 49645.0,
+        "diff_pct": -2.83,
+        "perim_pct": 68.88,
+        "core_pct": 31.12
+      },
+      {
+        "floor": 98,
+        "label": "NCSTAR 1-6v2 Table 8-2 Fl 98",
+        "model_kip": 74540.5,
+        "nist_kip": 73144.0,
+        "diff_pct": 1.91,
+        "perim_pct": 60.18,
+        "core_pct": 39.82
+      },
+      {
+        "floor": 91,
+        "label": "NCSTAR 1-6v2 Fl 91 truncation",
+        "model_kip": 101189.2,
+        "nist_kip": 106450.0,
+        "diff_pct": -4.94,
+        "perim_pct": 54.59,
+        "core_pct": 45.41
+      },
+      {
+        "floor": 89,
+        "label": "NCSTAR 1-6C Table 4-4/4-6 Fl 89 base",
+        "model_kip": 108867.2,
+        "nist_kip": 106450.0,
+        "diff_pct": 2.27,
+        "perim_pct": 53.48,
+        "core_pct": 46.52
+      }
+    ],
+    "T1_short_core_s": 10.61,
+    "T1_nist_s": 11.4,
+    "T1_diff_pct": -6.93,
+    "T2_long_core_s": 9.59,
+    "T2_nist_s": 10.7,
+    "T2_diff_pct": -10.37,
+    "checkpoint": "results/wtc12/wtc1_settled.npz"
+  },
+  "WTC2": {
+    "tower": 2,
+    "nodes": 65540,
+    "dofs": 393240,
+    "beams": 104836,
+    "breakable_seats": 1872,
+    "breakable_splices": 1125,
+    "dt_s": 0.000221,
+    "added_mass_pct": 1.838,
+    "settle_wall_s": 84.11,
+    "ke_over_ie_pct": 0.0005,
+    "roof_max_vz_in_s": 0.0277,
+    "roof_uz_in": -5.97,
+    "detached_seats": 0,
+    "detached_splices": 0,
+    "energy_rel_error_pct": 0.0001,
+    "base_reaction": {
+      "total_kip": 525002.7,
+      "perim_kip": 258103.1,
+      "core_kip": 266899.6,
+      "perim_pct": 49.16,
+      "core_pct": 50.84
+    },
+    "gravity_checks": [
+      {
+        "floor": 105,
+        "label": "NCSTAR 1-6v2 Fl 105",
+        "model_kip": 47441.7,
+        "nist_kip": 48742.0,
+        "diff_pct": -2.67,
+        "perim_pct": 68.65,
+        "core_pct": 31.35
+      },
+      {
+        "floor": 83,
+        "label": "NCSTAR 1-6v2 Table 8-5 Fl 83",
+        "model_kip": 131351.3,
+        "nist_kip": 124857.0,
+        "diff_pct": 5.2,
+        "perim_pct": 55.34,
+        "core_pct": 44.66
+      },
+      {
+        "floor": 77,
+        "label": "Above MER 75-76 (Fl 77)",
+        "model_kip": 155798.6,
+        "nist_kip": 159500.0,
+        "diff_pct": -2.32,
+        "perim_pct": 52.82,
+        "core_pct": 47.18
+      },
+      {
+        "floor": 73,
+        "label": "NCSTAR 1-6C Table 4-5 base (below MER 75-76, Fl 73)",
+        "model_kip": 187503.6,
+        "nist_kip": 180360.0,
+        "diff_pct": 3.96,
+        "perim_pct": 50.79,
+        "core_pct": 49.21
+      }
+    ],
+    "T1_short_core_s": 10.54,
+    "T1_nist_s": 11.4,
+    "T1_diff_pct": -7.54,
+    "T2_long_core_s": 9.53,
+    "T2_nist_s": 10.7,
+    "T2_diff_pct": -10.93,
+    "checkpoint": "results/wtc12/wtc2_settled.npz"
+  }
+}

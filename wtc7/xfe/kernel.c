@@ -811,19 +811,21 @@ static inline void rel_rot(const double *e1, const double *e2, const double *e3,
     double s1 = 0.5 * (dot(e3, a2) - dot(e2, a3));
     double s2 = 0.5 * (dot(e1, a3) - dot(e3, a1));
     double s3 = 0.5 * (dot(e2, a1) - dot(e1, a2));
-    double s = sqrt(s1 * s1 + s2 * s2 + s3 * s3);
+    double ss2 = s1 * s1 + s2 * s2 + s3 * s3;
     double tr = dot(e1, a1) + dot(e2, a2) + dot(e3, a3);
     double c = 0.5 * (tr - 1.0);
     double fac;
-    if (c > 0.0 && s < 0.10) {
-        double s2 = s * s;
-        fac = 1.0 + s2 * ((1.0 / 6.0) + s2 * ((3.0 / 40.0) + s2 * (5.0 / 112.0)));
-    } else if (s > 1e-7) {
-        if (c > 1.0) c = 1.0;
-        if (c < -1.0) c = -1.0;
-        fac = atan2(s, c) / s;
+    if (c > 0.0 && ss2 < 0.01) {
+        fac = 1.0 + ss2 * ((1.0 / 6.0) + ss2 * ((3.0 / 40.0) + ss2 * (5.0 / 112.0)));
     } else {
-        fac = 1.0 + s * s / 6.0;
+        double s = sqrt(ss2);
+        if (s > 1e-7) {
+            if (c > 1.0) c = 1.0;
+            if (c < -1.0) c = -1.0;
+            fac = atan2(s, c) / s;
+        } else {
+            fac = 1.0 + ss2 / 6.0;
+        }
     }
     *th1 = fac * s1;
     *th2 = fac * s2;
@@ -872,6 +874,33 @@ static double uniaxial_return(const Mat *m, int k, double T1, double E1, int ten
     return dep;
 }
 
+/* Helper: compute stored elastic strain energy in beam element b at (E_s, G_s). */
+static inline double beam_stored_elastic(
+    const double *sp, int sec, int nact, int nfib, const double *sAf, const double *sJ,
+    unsigned char is_pl, const double *el, const double *sig_b, double m1_b,
+    double L0, double E_s, double G_s, const double *w_gl)
+{
+    double u_el = 0.0;
+    if (!is_pl) {
+        for (int ip = 0; ip < 3; ++ip) {
+            double wg = 0.5 * L0 * w_gl[ip];
+            double sb0 = el[3 * ip + 0], k20 = el[3 * ip + 1], k30 = el[3 * ip + 2];
+            u_el += 0.5 * (wg / E_s) * (sp[0] * sb0 * sb0 + sp[1] * k20 * k20 + sp[2] * k30 * k30);
+        }
+    } else {
+        const double *Af = sAf + (size_t)sec * nfib;
+        for (int ip = 0; ip < 3; ++ip) {
+            double wg = 0.5 * L0 * w_gl[ip];
+            for (int f = 0; f < nact; ++f) {
+                double s = sig_b[ip * nfib + f];
+                u_el += 0.5 * (s * s / E_s) * wg * Af[f];
+            }
+        }
+    }
+    if (sJ[sec] > 0.0) u_el += 0.5 * m1_b * m1_b * L0 / (G_s * sJ[sec]);
+    return u_el;
+}
+
 /* 3D co-rotational Euler-Bernoulli fibre beam-column with 3-point Gauss-Lobatto
  * integration along length x nact active fibres across the section, Saint-Venant torsion,
  * and smooth removal multiplier bfac[b] in [0, 1].
@@ -892,7 +921,7 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
     static const double W_GL[3]  = {1.0 / 3.0, 4.0 / 3.0, 1.0 / 3.0};
     double eIE = 0.0, ePL = 0.0, eTH = 0.0, eREM = 0.0;
     enum { MAXM = 32, MAXG = 64 };
-    double bound2[MAXM][MAXG], bound2t[MAXM][MAXG], bound_min[MAXM][MAXG];
+    double bound2[MAXM][MAXG], bound2t[MAXM][MAXG], bound_min[MAXM][MAXG], bound_sqrt[MAXM][MAXG];
     double Ecur[MAXM][MAXG], Eold[MAXM][MAXG], Rcur[MAXM][MAXG], dthm[MAXM][MAXG];
     int ng = 0;
     for (int b = 0; b < nb; ++b) if (btg[b] + 1 > ng) ng = btg[b] + 1;
@@ -902,6 +931,7 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
             double ftm = (M->kind[k] == 2) ? flow_min(M, k, Tnow[g], 1) : fm;
             bound2[k][g] = fm * fm * (1.0 - 1e-12);
             bound2t[k][g] = ftm * ftm * (1.0 - 1e-12);
+            bound_sqrt[k][g] = sqrt(bound2[k][g]);
             bound_min[k][g] = ((fm < ftm) ? fm : ftm) * (1.0 - 1e-6);
             Ecur[k][g] = tab_T(M, M->E, k, Tnow[g]);
             Eold[k][g] = tab_T(M, M->E, k, Tprev[g]);
@@ -914,6 +944,14 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
         double *o = fbe + 12 * (size_t)b;
         double *dg = bdiag + 6 * (size_t)b;
         const double fac = bfac[b], fac0 = bfac_prev[b];
+        if (b_plastic[b] == 2 && fac0 <= fac) {
+            if (o[0] != 0.0 || dg[0] != 0.0) {
+                for (int j = 0; j < 12; ++j) o[j] = 0.0;
+                for (int j = 0; j < 6; ++j) dg[j] = 0.0;
+            }
+            bfac_prev[b] = fac;
+            continue;
+        }
         const int km = bmat[b], gk = btg[b], sec = bsec[b], nact = snact[sec];
         const int mkind = M->kind[km];
         const double L0 = bL0[b];
@@ -924,31 +962,13 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
 
         if (fac0 > fac) {
             /* Elastic energy shed by smooth element removal over this cycle */
-            double u_el = 0.0;
-            if (!b_plastic[b]) {
-                const double *el = bel + 9 * (size_t)b;
-                for (int ip = 0; ip < 3; ++ip) {
-                    double wg = 0.5 * L0 * W_GL[ip];
-                    double sb0 = el[3 * ip + 0], k20 = el[3 * ip + 1], k30 = el[3 * ip + 2];
-                    u_el += 0.5 * (wg / E0) * (sp[0] * sb0 * sb0 + sp[1] * k20 * k20 + sp[2] * k30 * k30);
-                }
-            } else {
-                const double *Af = sAf + (size_t)sec * nfib;
-                const double *sg = bsig + (size_t)b * 3 * nfib;
-                for (int ip = 0; ip < 3; ++ip) {
-                    double wg = 0.5 * L0 * W_GL[ip];
-                    for (int f = 0; f < nact; ++f) {
-                        double s = sg[ip * nfib + f];
-                        u_el += 0.5 * (s * s / E0) * wg * Af[f];
-                    }
-                }
-            }
-            if (sJ[sec] > 0.0) u_el += 0.5 * bm1[b] * bm1[b] * L0 / (G0 * sJ[sec]);
-            eREM += (fac0 - fac) * u_el;
+            eREM += (fac0 - fac) * beam_stored_elastic(
+                sp, sec, nact, nfib, sAf, sJ, b_plastic[b],
+                bel + 9 * (size_t)b, bsig + (size_t)b * 3 * nfib, bm1[b], L0, E0, G0, W_GL);
         }
         bfac_prev[b] = fac;
 
-        if (fac <= 0.0) {
+        if (fac <= 0.0 || b_plastic[b] == 2) {
             for (int j = 0; j < 12; ++j) o[j] = 0.0;
             for (int j = 0; j < 6; ++j) dg[j] = 0.0;
             continue;
@@ -961,7 +981,19 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
 
         double dx[3] = {xB[0] - xA[0], xB[1] - xA[1], xB[2] - xA[2]};
         double L = sqrt(dot(dx, dx));
-        if (L < 1e-12) L = 1e-12;
+        /* Retire completely compacted elements (>75% axial crush, where solid contact takes over)
+         * or tensile-fractured elements (>25% axial elongation, steel ultimate fracture strain),
+         * accounting for their remaining stored elastic energy in eREM and preventing L->0 1/L^3 blowup: */
+        if (L < 0.25 * L0 || L > 1.25 * L0) {
+            eREM += fac * beam_stored_elastic(
+                sp, sec, nact, nfib, sAf, sJ, b_plastic[b],
+                bel + 9 * (size_t)b, bsig + (size_t)b * 3 * nfib, bm1[b], L0, E0, G0, W_GL);
+            b_plastic[b] = 2;
+            for (int j = 0; j < 12; ++j) o[j] = 0.0;
+            for (int j = 0; j < 6; ++j) dg[j] = 0.0;
+            continue;
+        }
+        const double s_bend = (L < 0.60 * L0) ? (L / (0.60 * L0)) : 1.0;
         double e1[3] = {dx[0] / L, dx[1] / L, dx[2] / L};
 
         double a1[3], a2[3], a3[3], b1[3], b2[3], b3[3];
@@ -989,6 +1021,18 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
         double eps0 = (L - L0) / L0;
         double dth1 = th1B - th1A;
 
+        /* Retire elements approaching the +/-pi co-rotational branch cut (>66 deg relative bend/twist) */
+        double max_th = fmax(fmax(fabs(th2A), fabs(th2B)), fmax(fabs(th3A), fabs(th3B)));
+        if (max_th > 1.15 || fabs(dth1) > 1.15) {
+            eREM += fac * beam_stored_elastic(
+                sp, sec, nact, nfib, sAf, sJ, b_plastic[b],
+                bel + 9 * (size_t)b, bsig + (size_t)b * 3 * nfib, bm1[b], L0, E0, G0, W_GL);
+            b_plastic[b] = 2;
+            for (int j = 0; j < 12; ++j) o[j] = 0.0;
+            for (int j = 0; j < 6; ++j) dg[j] = 0.0;
+            continue;
+        }
+
         double *q = bq + 6 * (size_t)b;
         double deps0 = eps0 - q[0];
         double dth2A = th2A - q[1], dth2B = th2B - q[2];
@@ -1004,8 +1048,7 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
             double *el = bel + 9 * (size_t)b;
             double sb1[3], k21[3], k31[3], dk2_arr[3], dk3_arr[3];
             int promote = 0;
-            const double c_min = (q_sec < pm_sec) ? q_sec : pm_sec;
-            const double slim = bound_min[km][gk] * c_min;
+            const double slim = bound_min[km][gk] * q_sec;
             for (int ip = 0; ip < 3; ++ip) {
                 double xi = XI_GL[ip];
                 double bA = (3.0 * xi - 1.0) / L0, bB = (3.0 * xi + 1.0) / L0;
@@ -1028,8 +1071,8 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
                     el[3 * ip + 1] = k21[ip];
                     el[3 * ip + 2] = k31[ip];
                     eIE += fac * 0.5 * wgL * (A_s * (sb0 + sb1[ip]) * de0_m
-                                            + Ix_s * (k20 + k21[ip]) * dk2_arr[ip]
-                                            + Iy_s * (k30 + k31[ip]) * dk3_arr[ip]);
+                                            + s_bend * Ix_s * (k20 + k21[ip]) * dk2_arr[ip]
+                                            + s_bend * Iy_s * (k30 + k31[ip]) * dk3_arr[ip]);
                     if (dth != 0.0) eTH -= fac * 0.5 * wgL * A_s * (sb0 + sb1[ip]) * dth;
                     double Ng  = A_s * sb1[ip];
                     double M2g = Ix_s * k21[ip];
@@ -1056,9 +1099,10 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
 
         if (b_plastic[b]) {
             const double c_min = (q_sec < pm_sec) ? q_sec : pm_sec;
-            const double sb2 = bound2[km][gk] * (c_min * c_min), sb2t = bound2t[km][gk];
+            const double sb2_el = bound2[km][gk] * (q_sec * q_sec);
+            const double sb2_pl = bound2[km][gk] * (c_min * c_min), sb2t = bound2t[km][gk];
             double eps_fold = (du_sec > 0.0) ? (du_sec / L0) : 0.025;
-            double eps_min = 2.0 * sqrt(bound2[km][gk]) / (E1 > 1.0 ? E1 : 1.0);
+            double eps_min = 2.0 * bound_sqrt[km][gk] / (E1 > 1.0 ? E1 : 1.0);
             if (eps_fold < eps_min) eps_fold = eps_min;
             const double *yf = syf + (size_t)sec * nfib;
             const double *zf = szf + (size_t)sec * nfib;
@@ -1072,13 +1116,15 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
                 double *sg = bsig + ((size_t)b * 3 + ip) * nfib;
                 double *epg = bepsp + ((size_t)b * 3 + ip) * nfib;
                 for (int f = 0; f < nact; ++f) {
-                    double dem = de0_m + zf[f] * dk2 - yf[f] * dk3;
+                    double dem_b = zf[f] * dk2 - yf[f] * dk3;
+                    double dem = de0_m + dem_b;
                     double so = sg[f];
                     double st = rE * so + E1 * dem;
                     double sf = st, dep = 0.0;
                     if (mkind != 1) {
                         int tens = (mkind == 2) && (st > 0.0);
-                        if (st * st > ((st > 0.0) ? (tens ? sb2t : bound2[km][gk]) : sb2)) {
+                        double thresh2 = (st > 0.0) ? (tens ? sb2t : bound2[km][gk]) : ((epg[f] > 0.0) ? sb2_pl : sb2_el);
+                        if (st * st > thresh2) {
                             dep = uniaxial_return(M, km, T1, E1, tens, q_sec, pm_sec, eps_fold, st, &sf, epg[f]);
                             epg[f] += dep;
                         }
@@ -1086,7 +1132,7 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
                     sg[f] = sf;
                     if (epg[f] > max_ep) max_ep = epg[f];
                     double af = Af[f], vol = wg2 * L0 * af;
-                    eIE += fac * 0.5 * (so + sf) * dem * vol;
+                    eIE += fac * 0.5 * (so + sf) * (de0_m + s_bend * dem_b) * vol;
                     if (dth != 0.0) eTH -= fac * 0.5 * (so + sf) * dth * vol;
                     if (dep != 0.0) ePL += fac * dep * fabs(sf) * vol;
                     Ng  += sf * af;
@@ -1099,15 +1145,37 @@ void beam_forces(int nb, const int *bconn, const int *bsec, const int *bmat, con
                 m3A += wg2 * (3.0 * xi - 1.0) * M3g;
                 m3B += wg2 * (3.0 * xi + 1.0) * M3g;
             }
+            if (max_ep > 0.35) {
+                /* Retire element past structural steel fracture elongation (NCSTAR 1-3D Table 3-13) */
+                eREM += fac * beam_stored_elastic(
+                    sp, sec, nact, nfib, sAf, sJ, b_plastic[b],
+                    bel + 9 * (size_t)b, bsig + (size_t)b * 3 * nfib, bm1[b], L0, E1, G0, W_GL);
+                b_plastic[b] = 2;
+                for (int j = 0; j < 12; ++j) o[j] = 0.0;
+                for (int j = 0; j < 6; ++j) dg[j] = 0.0;
+                continue;
+            }
         }
 
+        /* Elastoplastic Saint-Venant torsion capped at von Mises shear yield */
+        double r_tor = (sp[3] > sp[4]) ? sp[3] : sp[4];
+        if (r_tor < 0.5) r_tor = 0.5;
+        double k_tor = G1 * sJ[sec] / L0;
+        double Tp = (mkind == 1) ? 1e30 : (0.5773502691896258 * bound_sqrt[km][gk] * sJ[sec] / r_tor);
         double m1_old = (G1 / G0) * bm1[b];
-        double m1_new = m1_old + (G1 * sJ[sec] / L0) * ddth1;
+        double m1_tr = m1_old + k_tor * ddth1;
+        double m1_new = m1_tr;
+        if (fabs(m1_tr) > Tp && k_tor > 0.0) {
+            m1_new = (m1_tr > 0.0) ? Tp : -Tp;
+            ePL += fac * ((fabs(m1_tr) - Tp) / k_tor) * Tp;
+        }
         bm1[b] = m1_new;
-        eIE += fac * 0.5 * (m1_old + m1_new) * ddth1;
+        eIE += fac * s_bend * 0.5 * (m1_old + m1_new) * ddth1;
 
-        Nax *= fac; m2A *= fac; m2B *= fac; m3A *= fac; m3B *= fac;
-        double m1 = fac * m1_new;
+        Nax *= fac;
+        m2A *= fac * s_bend; m2B *= fac * s_bend;
+        m3A *= fac * s_bend; m3B *= fac * s_bend;
+        double m1 = fac * s_bend * m1_new;
 
         double f1B = Nax;
         double f2B = -(m3A + m3B) / L;
@@ -1288,7 +1356,7 @@ int joints(int nj, const int *jna, const int *jnb, const int *jkind, const doubl
             F1 = F2 = F3 = M1 = M2 = M3 = 0.0;
             double pen = -u1 - gap_c[i];
             if (kind == 1) {
-                if (u1 > walk_ax[i] || fabs(u2) > walk_lat[i]) {
+                if (u1 > walk_ax[i] || u1 < -(gap_c[i] + 5.0) || fabs(u2) > walk_lat[i] || fabs(u3) > 8.0) {
                     jstate[i] = 2;
                     n_changed += 1;
                     double u_rem = ((pen > 0.0) ? 0.5 * kc[i] * pen * pen : 0.0) + ((u3 < 0.0) ? 0.5 * kv[i] * u3 * u3 : 0.0);
@@ -1301,7 +1369,7 @@ int joints(int nj, const int *jna, const int *jnb, const int *jkind, const doubl
                 if (kr[i] > 0.0) { M1 = 0.2 * kr[i] * th1; u_el += 0.5 * (0.2 * kr[i]) * th1 * th1; }
             } else if (kind == 3) {
                 double u_lat = sqrt(u2 * u2 + u3 * u3);
-                if (u_lat > walk_lat[i]) {
+                if (u_lat > walk_lat[i] || fabs(u1) > (gap_c[i] + 5.0)) {
                     jstate[i] = 2;
                     n_changed += 1;
                     double u_rem = (pen > 0.0) ? 0.5 * kc[i] * pen * pen : 0.0;
@@ -1430,12 +1498,45 @@ void contact_impact(int ni, const int *snode, const int *mnode, const double *mw
  * out[0..2] = net contact force on slaves (Fx, Fy, Fz), out[3] += dissipated contact energy,
  * out[4] = current stored elastic contact energy, out[5] = active tower contact count,
  * out[6] = current overboard shed physical mass, out[7] = current overboard shed node count. */
+static inline double exact_vmid(int nd, int k, const double *v, const double *fint, const double *fpat,
+                                double lam, const double *mass, const unsigned char *fix,
+                                const double *vpres, double a_d, double b_d, double dt)
+{
+    size_t j = 6 * (size_t)nd + k;
+    double vo = v[3 * (size_t)nd + k];
+    double vn = fix[j] ? ((fix[j] == 2) ? vpres[j] : 0.0)
+                       : (a_d * vo + dt * (lam * fpat[j] - fint[j]) / mass[nd]) * b_d;
+    return 0.5 * (vo + vn);
+}
+
+static inline double ground_catch(int nd_s, const double *xs, const double *vs, double z_gnd,
+                                  const double *mass, double alpha_eff, double zeta, double inv_dt2,
+                                  double *fint, double *o2, double *o5)
+{
+    double g = xs[2] - z_gnd;
+    if (g >= 0.0) return 0.0;
+    double ms = mass[nd_s];
+    double kn = alpha_eff * ms * inv_dt2;
+    double cn = 2.0 * zeta * sqrt(kn * ms);
+    double vn = vs[2];
+    double fn = -kn * g - cn * vn;
+    if (fn <= 0.0) return 0.0;
+#pragma omp atomic
+    fint[6 * (size_t)nd_s + 2] -= fn;
+    if (o2) *o2 += fn;
+    if (o5) *o5 += 1.0;
+    return fn;
+}
+
 void contact_tower(int ns, const int *snode, const int *slevel,
                    int nm, const int *mnode, const int *mlevel,
-                   const double *grid_p, int use_ground, double clr,
+                   const double *grid_p, int use_ground, int rebuild_grid, double clr,
                    const double *x, const double *v, const double *mass, const double *mass_phys,
                    double alpha, double zeta, double ktf, double mu, double dt, double gmax,
-                   int *head, int *next_m, unsigned char *shed, double *ft, double *fint, double *out)
+                   int *head, int *next_m, int *hit_cnt, int *best_pair, double *best_gap,
+                   unsigned char *shed, double *ft, double *fint, double *out,
+                   const double *fpat, double lam, const unsigned char *fix,
+                   const double *vpres, double c_damp, double *fc_pair, double *fc_gnd)
 {
     enum { NX = 32, NY = 32, NZ = 128, NCELL = 128 * 32 * 32 };
     const double xmin = grid_p[0], xmax = grid_p[1], ymin = grid_p[2], ymax = grid_p[3];
@@ -1444,126 +1545,134 @@ void contact_tower(int ns, const int *snode, const int *slevel,
     const double dx_c = (xmax - xmin) > 1.0 ? (xmax - xmin) / 30.0 : 10.0;
     const double dy_c = (ymax - ymin) > 1.0 ? (ymax - ymin) / 30.0 : 10.0;
     const int rx = (int)ceil(r_cap / dx_c), ry = (int)ceil(r_cap / dy_c);
-    const int rz = (int)ceil((fabs(clr) + gmax) / dz_c);
     const double inv_dt2 = 1.0 / (dt * dt);
+    const double alpha_eff = 0.25 * alpha;
+    const double g_entry = (0.25 * gmax < 2.0) ? (0.25 * gmax) : 2.0;
 
-    memset(head, -1, (size_t)NCELL * sizeof(int));
-    for (int j = 0; j < nm; ++j) {
-        const double *xm = x + 3 * (size_t)mnode[j];
-        if (xm[0] < xmin || xm[0] > xmax || xm[1] < ymin || xm[1] > ymax) {
-            next_m[j] = -1;
-            continue;
+    if (rebuild_grid) {
+        memset(head, -1, (size_t)NCELL * sizeof(int));
+        for (int j = 0; j < nm; ++j) {
+            const double *xm = x + 3 * (size_t)mnode[j];
+            if (xm[0] < xmin || xm[0] > xmax || xm[1] < ymin || xm[1] > ymax) {
+                next_m[j] = -1;
+                continue;
+            }
+            int ix = (int)floor((xm[0] - xmin) / dx_c) + 1;
+            int iy = (int)floor((xm[1] - ymin) / dy_c) + 1;
+            int iz = (int)floor((xm[2] - zmin_g) / dz_c);
+            if (ix < 0) ix = 0; else if (ix >= NX) ix = NX - 1;
+            if (iy < 0) iy = 0; else if (iy >= NY) iy = NY - 1;
+            if (iz < 0) iz = 0; else if (iz >= NZ) iz = NZ - 1;
+            int c = (iz * NY + iy) * NX + ix;
+            next_m[j] = head[c];
+            head[c] = j;
         }
-        int ix = (int)floor((xm[0] - xmin) / dx_c) + 1;
-        int iy = (int)floor((xm[1] - ymin) / dy_c) + 1;
-        int iz = (int)floor((xm[2] - zmin_g) / dz_c);
-        if (ix < 0) ix = 0; else if (ix >= NX) ix = NX - 1;
-        if (iy < 0) iy = 0; else if (iy >= NY) iy = NY - 1;
-        if (iz < 0) iz = 0; else if (iz >= NZ) iz = NZ - 1;
-        int c = (iz * NY + iy) * NX + ix;
-        next_m[j] = head[c];
-        head[c] = j;
     }
+    (void)hit_cnt;
 
-    double o0 = 0, o1 = 0, o2 = 0, o3 = 0, o4 = 0, o5 = 0, o6 = 0, o7 = 0;
-#pragma omp parallel for schedule(static) reduction(+ : o0, o1, o2, o3, o4, o5, o6, o7) if (ns > 256)
+    double o0 = 0, o1 = 0, o2 = 0, o3 = 0, o5 = 0, o6 = 0, o7 = 0;
+    /* Pass 1: persistent pair tracking, shallow downward entry gate, overboard shedding, and ground catch */
+#pragma omp parallel for schedule(static) reduction(+ : o2, o5, o6, o7) if (ns > 256)
     for (int i = 0; i < ns; ++i) {
         const int nd_s = snode[i], lv_s = slevel[i];
         const double *xs = x + 3 * (size_t)nd_s, *vs = v + 3 * (size_t)nd_s;
         double *f = ft + 3 * (size_t)i;
+        fc_gnd[i] = 0.0;
 
-        /* 1. Natural geometric overboard check outside [xmin, xmax] x [ymin, ymax] */
         if (xs[0] < xmin || xs[0] > xmax || xs[1] < ymin || xs[1] > ymax) {
+            best_pair[i] = -1;
             shed[i] = 1;
             o6 += mass_phys[nd_s];
             o7 += 1.0;
-            if (use_ground && xs[2] < z_gnd && xs[2] > z_gnd - gmax) {
-                double g = xs[2] - z_gnd;
-                double ms = mass[nd_s];
-                double kn = alpha * ms * inv_dt2;
-                double cn = 2.0 * zeta * sqrt(kn * ms);
-                double vn = vs[2];
-                double fel = -kn * g;
-                double fn = fel - cn * vn;
-                if (fn < 0.0) fn = 0.0;
-                double fvisc = fn - fel;
-                o3 += -fvisc * (vn + 0.5 * fn * dt / ms) * dt;
-                f[0] = f[1] = f[2] = 0.0;
-#pragma omp atomic
-                fint[6 * (size_t)nd_s + 2] -= fn;
-                o4 += 0.5 * kn * g * g;
-            } else {
-                f[0] = f[1] = f[2] = 0.0;
+            f[0] = f[1] = f[2] = 0.0;
+            if (use_ground && xs[2] < z_gnd) {
+                fc_gnd[i] = ground_catch(nd_s, xs, vs, z_gnd, mass, alpha_eff, zeta, inv_dt2, fint, NULL, NULL);
             }
             continue;
         }
         shed[i] = 0;
 
-        /* 2. Inside footprint: search 3D spatial neighborhood for closest penetrating lower master node */
-        int ix0 = (int)floor((xs[0] - xmin) / dx_c) + 1;
-        int iy0 = (int)floor((xs[1] - ymin) / dy_c) + 1;
-        int iz0 = (int)floor((xs[2] - zmin_g) / dz_c);
-        int xlo = (ix0 - rx > 0) ? (ix0 - rx) : 0, xhi = (ix0 + rx < NX - 1) ? (ix0 + rx) : (NX - 1);
-        int ylo = (iy0 - ry > 0) ? (iy0 - ry) : 0, yhi = (iy0 + ry < NY - 1) ? (iy0 + ry) : (NY - 1);
-        int zlo = (iz0 - rz > 0) ? (iz0 - rz) : 0, zhi = (iz0 + rz < NZ - 1) ? (iz0 + rz) : (NZ - 1);
-
-        int best_j = -1;
-        double best_score = 1e300;
+        /* Check existing persistent pair with 1.5*r_cap hysteresis before searching for a new pair */
+        int best_j = best_pair[i];
         double best_g = 0.0;
-        for (int iz = zlo; iz <= zhi; ++iz) {
-            for (int iy = ylo; iy <= yhi; ++iy) {
-                for (int ix = xlo; ix <= xhi; ++ix) {
-                    for (int j = head[(iz * NY + iy) * NX + ix]; j >= 0; j = next_m[j]) {
-                        if (mlevel[j] >= lv_s) continue;
-                        const int nd_m = mnode[j];
-                        if (nd_m == nd_s) continue;
-                        const double *xm = x + 3 * (size_t)nd_m;
-                        double dx = xs[0] - xm[0], dy = xs[1] - xm[1];
-                        double r2 = dx * dx + dy * dy;
-                        if (r2 > r2_cap) continue;
-                        double g = (xs[2] - xm[2]) - clr;
-                        if (!(g < 0.0 && g > -gmax)) continue;
-                        /* Prefer horizontally closest receiving column/floor node on highest impacted tier */
-                        double score = r2 + 0.25 * g * g;
-                        if (score < best_score) {
-                            best_score = score;
-                            best_j = j;
-                            best_g = g;
-                        }
-                    }
-                }
+        if (best_j >= 0) {
+            const int nd_m = mnode[best_j];
+            const double *xm = x + 3 * (size_t)nd_m;
+            double dx = xs[0] - xm[0], dy = xs[1] - xm[1];
+            double r2 = dx * dx + dy * dy;
+            double g = (xs[2] - xm[2]) - clr;
+            if (g < 0.0 && g > -gmax && r2 <= 2.25 * r2_cap) {
+                best_g = g;
+            } else {
+                best_j = -1;
+                best_pair[i] = -1;
+                f[0] = f[1] = f[2] = 0.0;
             }
         }
 
         if (best_j < 0) {
-            if (use_ground && xs[2] < z_gnd + clr && xs[2] > z_gnd + clr - gmax) {
-                double g = xs[2] - (z_gnd + clr);
-                double ms = mass[nd_s];
-                double kn = alpha * ms * inv_dt2;
-                double cn = 2.0 * zeta * sqrt(kn * ms);
-                double vn = vs[2];
-                double fel = -kn * g;
-                double fn = fel - cn * vn;
-                if (fn < 0.0) fn = 0.0;
-                double fvisc = fn - fel;
-                o3 += -fvisc * (vn + 0.5 * fn * dt / ms) * dt;
-                f[0] = f[1] = f[2] = 0.0;
-#pragma omp atomic
-                fint[6 * (size_t)nd_s + 2] -= fn;
-                o2 += fn;
-                o4 += 0.5 * kn * g * g;
-                o5 += 1.0;
-            } else {
-                f[0] = f[1] = f[2] = 0.0;
+            int ix0 = (int)floor((xs[0] - xmin) / dx_c) + 1;
+            int iy0 = (int)floor((xs[1] - ymin) / dy_c) + 1;
+            int zlo = (int)floor((xs[2] - clr - zmin_g) / dz_c);
+            int zhi = (int)floor((xs[2] - clr + g_entry - zmin_g) / dz_c);
+            int xlo = (ix0 - rx > 0) ? (ix0 - rx) : 0, xhi = (ix0 + rx < NX - 1) ? (ix0 + rx) : (NX - 1);
+            int ylo = (iy0 - ry > 0) ? (iy0 - ry) : 0, yhi = (iy0 + ry < NY - 1) ? (iy0 + ry) : (NY - 1);
+            if (zlo < 0) zlo = 0; else if (zlo >= NZ) zlo = NZ - 1;
+            if (zhi < 0) zhi = 0; else if (zhi >= NZ) zhi = NZ - 1;
+
+            double best_score = 1e300;
+            for (int iz = zlo; iz <= zhi; ++iz) {
+                for (int iy = ylo; iy <= yhi; ++iy) {
+                    for (int ix = xlo; ix <= xhi; ++ix) {
+                        for (int j = head[(iz * NY + iy) * NX + ix]; j >= 0; j = next_m[j]) {
+                            if (mlevel[j] >= lv_s) continue;
+                            const int nd_m = mnode[j];
+                            if (nd_m == nd_s) continue;
+                            if (vs[2] - v[3 * (size_t)nd_m + 2] >= 0.0) continue;
+                            const double *xm = x + 3 * (size_t)nd_m;
+                            double dx = xs[0] - xm[0], dy = xs[1] - xm[1];
+                            double r2 = dx * dx + dy * dy;
+                            if (r2 > r2_cap) continue;
+                            double g = (xs[2] - xm[2]) - clr;
+                            if (!(g < 0.0 && g > -g_entry)) continue;
+                            double score = r2 + 0.25 * g * g;
+                            if (score < best_score) {
+                                best_score = score;
+                                best_j = j;
+                                best_g = g;
+                            }
+                        }
+                    }
+                }
             }
-            continue;
+            if (best_j >= 0) {
+                best_pair[i] = best_j;
+                best_gap[i] = best_g;
+            }
+        } else {
+            best_gap[i] = best_g;
         }
 
-        const int nd_m = mnode[best_j];
-        const double *vm = v + 3 * (size_t)nd_m;
+        if (best_j < 0) {
+            f[0] = f[1] = f[2] = 0.0;
+        }
+        if (use_ground && xs[2] < z_gnd) {
+            fc_gnd[i] = ground_catch(nd_s, xs, vs, z_gnd, mass, alpha_eff, zeta, inv_dt2, fint, &o2, &o5);
+        }
+    }
+
+    /* Pass 2: constant per-pair Courant-bounded contact forces */
+#pragma omp parallel for schedule(static) reduction(+ : o0, o1, o2, o5) if (ns > 256)
+    for (int i = 0; i < ns; ++i) {
+        const int best_j = best_pair[i];
+        if (best_j < 0) continue;
+        const int nd_s = snode[i], nd_m = mnode[best_j];
+        const double *vs = v + 3 * (size_t)nd_s, *vm = v + 3 * (size_t)nd_m;
+        double *f = ft + 3 * (size_t)i;
+        const double best_g = best_gap[i];
         double ms = mass[nd_s], mm = mass[nd_m];
         double meff = (ms * mm) / (ms + mm);
-        double kn = alpha * meff * inv_dt2;
+        double kn = alpha_eff * meff * inv_dt2;
         double cn = 2.0 * zeta * sqrt(kn * meff);
         static const double n_up[3] = {0.0, 0.0, 1.0};
 
@@ -1572,16 +1681,17 @@ void contact_tower(int ns, const int *snode, const int *slevel,
         double fel = -kn * best_g;
         double fn = fel - cn * vn;
         if (fn < 0.0) fn = 0.0;
-        double fvisc = fn - fel;
-        o3 += -fvisc * (vn + 0.5 * fn * dt / meff) * dt;
         double kt = ktf * kn;
         double vt[3] = {vrel[0], vrel[1], 0.0};
         if (mu > 0.0 && kt > 0.0)
-            o3 += friction(f, n_up, fn, vt, kt, mu, dt);
+            (void)friction(f, n_up, fn, vt, kt, mu, dt);
         else
             f[0] = f[1] = f[2] = 0.0;
 
         double F[3] = {f[0], f[1], fn + f[2]};
+        fc_pair[3 * (size_t)i + 0] = F[0];
+        fc_pair[3 * (size_t)i + 1] = F[1];
+        fc_pair[3 * (size_t)i + 2] = F[2];
         for (int k = 0; k < 3; ++k) {
 #pragma omp atomic
             fint[6 * (size_t)nd_s + k] -= F[k];
@@ -1589,10 +1699,32 @@ void contact_tower(int ns, const int *snode, const int *slevel,
             fint[6 * (size_t)nd_m + k] += F[k];
         }
         o0 += F[0]; o1 += F[1]; o2 += F[2];
-        o4 += 0.5 * kn * best_g * best_g + ((mu > 0.0 && kt > 0.0) ? 0.5 * dot(f, f) / kt : 0.0);
         o5 += 1.0;
     }
-    out[0] = o0; out[1] = o1; out[2] = o2; out[3] += o3; out[4] = o4; out[5] = o5; out[6] = o6; out[7] = o7;
+
+    /* Pass 3: exact post-integration midpoint contact work using final accumulated fint (machine-exact) */
+    const double a_d = 1.0 - 0.5 * c_damp * dt, b_d = 1.0 / (1.0 + 0.5 * c_damp * dt);
+#pragma omp parallel for schedule(static) reduction(+ : o3) if (ns > 256)
+    for (int i = 0; i < ns; ++i) {
+        const int nd_s = snode[i];
+        const int best_j = best_pair[i];
+        if (best_j >= 0) {
+            const int nd_m = mnode[best_j];
+            const double *F = fc_pair + 3 * (size_t)i;
+            double dw = 0.0;
+            for (int k = 0; k < 3; ++k) {
+                double vsm = exact_vmid(nd_s, k, v, fint, fpat, lam, mass, fix, vpres, a_d, b_d, dt);
+                double vmm = exact_vmid(nd_m, k, v, fint, fpat, lam, mass, fix, vpres, a_d, b_d, dt);
+                dw += F[k] * (vsm - vmm);
+            }
+            o3 += -dw * dt;
+        }
+        if (fc_gnd[i] > 0.0) {
+            double vsm_z = exact_vmid(nd_s, 2, v, fint, fpat, lam, mass, fix, vpres, a_d, b_d, dt);
+            o3 += -(fc_gnd[i] * vsm_z) * dt;
+        }
+    }
+    out[0] = o0; out[1] = o1; out[2] = o2; out[3] += o3; out[4] = 0.0; out[5] = o5; out[6] = o6; out[7] = o7;
 }
 
 #ifdef _OPENMP

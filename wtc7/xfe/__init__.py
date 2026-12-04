@@ -44,7 +44,7 @@ def load_kernel():
     if not so.exists():
         for old in HERE.glob("_kernel_*.so"):
             old.unlink()
-        cmd = ["gcc", "-O3", "-march=native", "-fopenmp", "-fPIC", "-shared", "-o", str(so), str(SRC), "-lm"]
+        cmd = ["gcc", "-O3", "-march=native", "-ffast-math", "-fno-finite-math-only", "-fopenmp", "-fPIC", "-shared", "-o", str(so), str(SRC), "-lm"]
         subprocess.run(cmd, check=True)
     lib = C.CDLL(str(so))
     lib.shell_forces.argtypes = [C.c_int, _ip, _dp, _ip, _ip, _dp, _dp, _dp, C.c_double, _dp, _dp,
@@ -73,10 +73,11 @@ def load_kernel():
                                    _dp, _dp, C.c_double, C.c_double, _dp, C.c_double, C.c_double,
                                    _dp, _dp, _dp]
     lib.contact_tower.argtypes = [C.c_int, _ip, _ip, C.c_int, _ip, _ip,
-                                  _dp, C.c_int, C.c_double,
+                                  _dp, C.c_int, C.c_int, C.c_double,
                                   _dp, _dp, _dp, _dp,
                                   C.c_double, C.c_double, C.c_double, C.c_double, C.c_double, C.c_double,
-                                  _ip, _ip, _up, _dp, _dp, _dp]
+                                  _ip, _ip, _ip, _ip, _dp, _up, _dp, _dp, _dp,
+                                  _dp, C.c_double, _up, _dp, C.c_double, _dp, _dp]
     lib.stress_update.argtypes = [C.c_void_p, C.c_int, C.c_double, C.c_double, _dp, _dp, C.c_double]
     lib.stress_update.restype = C.c_double
     lib.set_threads.argtypes = [C.c_int]
@@ -311,14 +312,20 @@ def box_beam_section(name: str, B: float, D: float, tf: float, tw_out: float, tw
 
     g4 = 0.5 * np.array([-0.5 - 0.5 / np.sqrt(3.0), -0.5 + 0.5 / np.sqrt(3.0),
                          +0.5 - 0.5 / np.sqrt(3.0), +0.5 + 0.5 / np.sqrt(3.0)])
-    # Include own-thickness plate inertia (t^2 / 12) in transverse coordinates so Ix, Iy match continuum to 1e-14:
-    z_out_eff = np.sign(z_out) * np.sqrt(z_out**2 + (tw_out**2) / 12.0)
-    z_in_eff = np.sign(z_in) * np.sqrt(z_in**2 + (tw_in**2) / 12.0)
+    # Keep exact first moment sum(Af * zf) == 0 (enabling L3-cached elastic resultant tracking!) while matching
+    # continuum Ix and Iy (including web own-thickness inertia tw^3/12) to machine precision:
+    Ix_target = (
+        B * (tw_out**3) / 12.0 + A_out * (z_out**2)
+        + b_clear * (tw_in**3) / 12.0 + A_in * (z_in**2)
+        + 2.0 * (tf * (d_clear**3) / 12.0 + A_fl * (z_fl_mid**2))
+    )
+    Ix_base = A_out * (z_out**2) + A_in * (z_in**2) + 2.0 * A_fl * (z_fl_mid**2)
+    fl_spread = float(np.sqrt(max(Ix_target - Ix_base, 1e-12) / max(2.0 * A_fl * float((g4**2).mean()), 1e-12)))
     y_fl_eff = np.sqrt((0.5 * (B - tf)) ** 2 + (tf**2) / 12.0)
 
     yf = np.concatenate([B * g4, b_clear * g4, np.full(4, -y_fl_eff), np.full(4, +y_fl_eff)])
-    zf = np.concatenate([np.full(4, z_out_eff), np.full(4, z_in_eff),
-                         z_fl_mid + d_clear * g4, z_fl_mid + d_clear * g4])
+    zf = np.concatenate([np.full(4, z_out), np.full(4, z_in),
+                         z_fl_mid + fl_spread * g4, z_fl_mid + fl_spread * g4])
     Af = np.concatenate([np.full(4, 0.25 * A_out), np.full(4, 0.25 * A_in),
                          np.full(4, 0.25 * A_fl), np.full(4, 0.25 * A_fl)])
 
@@ -360,8 +367,13 @@ class TowerContact:
     gmax: float
     head: np.ndarray
     next_m: np.ndarray
+    hit_cnt: np.ndarray
+    best_pair: np.ndarray
+    best_gap: np.ndarray
     shed: np.ndarray
     ft: np.ndarray
+    fc_pair: np.ndarray
+    fc_gnd: np.ndarray
     out: np.ndarray = field(default_factory=lambda: np.zeros(8))
 
 
@@ -1071,8 +1083,13 @@ class Model:
             ktf=float(ktf), mu=float(mu), gmax=float(gmax),
             head=np.full(128 * 32 * 32, -1, np.int32),
             next_m=np.full(max(len(mn), 1), -1, np.int32),
+            hit_cnt=np.zeros(max(len(mn), 1), np.int32),
+            best_pair=np.full(max(len(sn), 1), -1, np.int32),
+            best_gap=np.zeros(max(len(sn), 1), float),
             shed=np.zeros(len(sn), np.uint8),
             ft=np.zeros((len(sn), 3), float),
+            fc_pair=np.zeros((max(len(sn), 1), 3), float),
+            fc_gnd=np.zeros(max(len(sn), 1), float),
         )
         self.tower_contacts.append(tc)
         self._prepared = False
@@ -1180,9 +1197,12 @@ class Model:
                                None, c.gmax, ptr(c.ft), ptr(self.fint), ptr(c.out))
                               for c in self.impacts]
         self._args_towers = [(len(c.snode), ptr(c.snode), ptr(c.slevel), len(c.mnode), ptr(c.mnode), ptr(c.mlevel),
-                              ptr(c.grid_p), c.use_ground, c.clr, ptr(self.x), ptr(self.v), ptr(self.mass),
+                              ptr(c.grid_p), c.use_ground, 1, c.clr, ptr(self.x), ptr(self.v), ptr(self.mass),
                               ptr(self.mass_phys), c.alpha, c.zeta, c.ktf, c.mu, None, c.gmax,
-                              ptr(c.head), ptr(c.next_m), ptr(c.shed), ptr(c.ft), ptr(self.fint), ptr(c.out))
+                              ptr(c.head), ptr(c.next_m), ptr(c.hit_cnt), ptr(c.best_pair), ptr(c.best_gap),
+                              ptr(c.shed), ptr(c.ft), ptr(self.fint), ptr(c.out),
+                              ptr(self.fpat), 0.0, ptr(self.fixmask), ptr(self.vpres), 0.0,
+                              ptr(c.fc_pair), ptr(c.fc_gnd))
                              for c in self.tower_contacts]
         self._prepared = True
 
@@ -1216,7 +1236,10 @@ class Model:
             L.contact_impact(*c_)
         for c, a in zip(self.tower_contacts, self._args_towers):
             c_ = list(a)
-            c_[17] = dt
+            c_[8] = 1 if (self.cycle % 4 == 0) else 0
+            c_[18] = dt
+            c_[30] = lam
+            c_[33] = self.damping
             L.contact_tower(*c_)
         ai = self._args_int
         ai[7], ai[16], ai[17] = lam, self.damping, dt

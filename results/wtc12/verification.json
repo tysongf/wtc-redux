@@ -9,7 +9,7 @@
     "u_at_peak_in": 0.326,
     "p_at_2in_kip": 395.6,
     "energy_2in_kip_in": 975.8,
-    "energy_rel_err": 0.00022801804829682536
+    "energy_rel_err": 0.0002280180482969444
   },
   "xfe_box_beam_2el_nominal": {
     "q_cripple": 0.882,
@@ -18,7 +18,7 @@
     "u_at_peak_in": 0.358,
     "p_at_2in_kip": 487.3,
     "energy_2in_kip_in": 878.8,
-    "energy_rel_err": 0.001255000454053504
+    "energy_rel_err": 0.0012550004537477699
   },
   "xfe_box_beam_sweeps": {
     "s_fold_075": {
@@ -28,7 +28,7 @@
       "u_at_peak_in": 0.358,
       "p_at_2in_kip": 421.8,
       "energy_2in_kip_in": 755.3,
-      "energy_rel_err": 0.0010197509964196031
+      "energy_rel_err": 0.0010197509986988502
     },
     "s_fold_125": {
       "q_cripple": 0.882,
@@ -37,7 +37,7 @@
       "u_at_peak_in": 0.372,
       "p_at_2in_kip": 554.2,
       "energy_2in_kip_in": 1000.6,
-      "energy_rel_err": 0.0014256816688283977
+      "energy_rel_err": 0.001425681667692816
     },
     "compact_bound": {
       "q_cripple": 1.0,
@@ -46,7 +46,7 @@
       "u_at_peak_in": 1.991,
       "p_at_2in_kip": 1234.0,
       "energy_2in_kip_in": 2162.2,
-      "energy_rel_err": 0.0020073356498581936
+      "energy_rel_err": 0.00200733565290493
     }
   },
   "comparison": {

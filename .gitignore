@@ -15,3 +15,4 @@ sources/nist/ncstar1-1*.pdf
 sources/nist/ncstar1-2*.pdf
 sources/nist/ncstar1-3a.pdf
 sources/nist/ncstar1-6*.pdf
+results/wtc12/*_settled.npz

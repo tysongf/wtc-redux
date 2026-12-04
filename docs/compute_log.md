@@ -198,3 +198,51 @@ sleeps as well (the half-rate runs took 3.7 to 4.7 h). No result depends on wall
 - Scaffolded and verified `wtc12/tower_model.py` (`build_tower_model`, `apply_impact_damage`, `apply_column_gap`,
   `JoltAndPropagationAudit`) and `tests/test_wtc12_towers.py` + `tests/test_wtc12_xfe.py`: `60 passed` across the entire
   WTC 7 + WTC 1/2 repository test suite.
+
+### 2026-12-03: Steps 5b, 6, 7 (Milestone 1 core runs), and Step 8 (unified website + 3D viewer)
+
+- **Step 5b — Full 110-storey WTC 1 & WTC 2 static gravity & elastic sway verification (`wtc12/verify_towers.py` ->
+  `results/wtc12/model_summary.{md,json}`):**
+  - Applied `NCSTAR 1-2A §3.2.6` rigid spandrel-column panel-zone stiffness (`1.22x` perimeter column modulus and clear-span
+    Timoshenko spandrels), exact centroidal `box_beam_section` flange inertia distribution (`b_plastic0 = 0` at initialization),
+    and top MER `108–109` SDL adjustments (`wtc12/data.py`).
+  - **WTC 1** (`65,636` nodes / `393,816` DOFs / `104,836` beams, `dt = 0.221 ms`, `added_mass = 1.846 %`, settle wall time
+    `78.8 s`): `KE/IE = 0.0018 %`, roof `max|v_z| = 0.0232 in./s`, `0` detached joints, energy error `0.0001 %`; gravity
+    checks vs. NIST: `Fl 105 = -2.83 %`, `Fl 98 = +1.91 %`, `Fl 91 = -4.94 %`, `Fl 89 = +2.27 %`, base `526,002.8 kip`
+    (`50.67 %` core); sway periods `T1 = 10.61 s` (`-6.93 %` vs. `11.4 s`), `T2 = 9.59 s` (`-10.37 %` vs. `10.7 s`).
+  - **WTC 2** (`65,540` nodes / `393,240` DOFs / `104,836` beams, `dt = 0.221 ms`, `added_mass = 1.838 %`, settle wall time
+    `84.1 s`): `KE/IE = 0.0005 %`, roof `max|v_z| = 0.0277 in./s`, `0` detached joints, energy error `0.0001 %`; gravity
+    checks vs. NIST: `Fl 105 = -2.67 %`, `Fl 83 = +5.20 %`, `Fl 77 = -2.32 %`, `Fl 73 (below MER 75-76) = +3.96 %`, base
+    `525,002.7 kip` (`50.84 %` core); sway periods `T1 = 10.54 s` (`-7.54 %` vs. `11.4 s`), `T2 = 9.53 s` (`-10.93 %` vs. `10.7 s`).
+- **Solver & Energy-Ledger Refinements (`wtc7/xfe/kernel.c`, `wtc7/xfe/__init__.py`, `wtc12/run_matrix.py`):**
+  - Fixed premature `pm_fold` plasticity trigger (`ep == 0` now uses initial crippling threshold `q_sec`), Taylor `rel_rot`
+    branch, retired-beam fast-skip, and continuous `ground_catch` + Pass 3 post-integration exact contact work + `s_bend`
+    energy consistency (cutting `beam_forces` `3.7x` to `14.66 ms/step` uncontended and dropping `Fl 85..111` `mesh4`
+    energy error from `1.83 %` to `0.601 %`).
+  - Fixed `0.5 s` rolling-mean arrest window, `0..4.0 s` pre-registered `Audit A` jolt window, `TOPPLE_SHED` lower-tower
+    settling kinetic-energy check, and exact orthogonal `Rnode`-consistent `_impose_initial_upper_tilt()` (`P8`).
+- **Steps 6–7 Milestone 1 Verification Gates & Core Matrix (`17 / 59` core runs completed ->
+  `results/wtc12/matrix_summary.{md,json}`, `results/wtc12/runs/*.json`):**
+  - **Primary Verdicts:** **`WTC 1: PROPAGATION SUFFICIENT`** (`W1_nist` `TOTAL` in `19.25 s`, drop `1,282.2 ft`, `a_30,min = -0.081 g`,
+    `a_100ft = +0.83 g`, `N_up/N_down = 10/75`, `9.1 %` shed, energy err `4.30 %`, `wall = 7,093 s`); **`WTC 2: PROPAGATION SUFFICIENT`**
+    (`W2_nist` `TOTAL` in `15.75 s`, drop `1,247.5 ft`, `a_30,min = +0.245 g` no reversal, `a_100ft = +0.88 g`, `N_up/N_down = 22/69`,
+    peak tilt `+45.6 E / +24.4 S deg`, `9.9 %` shed, energy err `4.75 %`, `wall = 6,330 s`).
+  - **§7 Gates Passed:** `W1_nist_repeat` bit-exact (`repeatability_exact = true`); `W1_nist_mesh4` `TOTAL` (`1,248.1 ft`,
+    `10/85`, `1.03 %` err); `W2_nist_mesh4` `TOTAL` (`1,239.5 ft`, `22/67`, `1.02 %` err); `W1_caseA` `TOTAL` (`1,274.5 ft`,
+    `1.16 %` err); `W2_caseC` `TOTAL` (`1,213.8 ft`, `1.26 %` err).
+  - **Thresholds & Bounds Completed (`11/12` `TOTAL` at `0.95 %–3.76 %` energy err):** `W1_gap1` (`TOTAL`, `1,247.6 ft`,
+    `a_100ft = +0.63 g`, `1.36 %` err), `W2_gap1_75pct` (`TOTAL`, `1,272.0 ft`, `1.26 %` err), `W1_P2_compact` (`TOTAL`,
+    `1,314.9 ft`, `1.76 %` err), `W1_P6_T20C` (`TOTAL`, `1,266.2 ft`, `1.61 %` err), `W2_P6_T20C` (`TOTAL`, `1,292.9 ft`,
+    `1.39 %` err), `W2_P8_tilt8E` (`TOTAL`, `1,305.4 ft`, `18.0 %` shed, `1.34 %` err), `W1_combined_collapse` (`TOTAL`,
+    `1,250.2 ft`, `0.95 %` err), `W2_combined_collapse` (`TOTAL`, `1,185.2 ft`, `1.05 %` err), and `W2_combined_arrest`
+    (`TOTAL`, `1,319.2 ft`, `19.5 %` shed, `3.76 %` err).
+  - **Honest Disclosure (`W1_combined_arrest`):** Reached `t_cap = 25.0 s` at `drop = 1,165.9 ft` (`N_up/N_down = 10/69`) as
+    `INCOMPLETE` (just short of `80 %` Floor-15 crush), with a transient `6.30 %` energy-error peak at `t = 16 s` (decaying to
+    `3.64 %` at `t = 24 s`), leaving `all_energy_errors_under_5pct = false` per §7 without waiver. Remaining `42` single-parameter
+    sweeps (`W1/W2_P1..P7` individual variants & `gap2..4`) remain resumable via `wtc12/run_matrix.py --workers 4 --threads 1`.
+- **Step 8 — Unified Website & 3D Viewer Integration (`wtc12/export_viewer.py`, `reports/forensic/viewer/wtc12_viewer.js`, `reports/forensic/index.html`):**
+  - Packed summaries, `14` kinematic trace sets, and `8` 110-storey 3D keyframe sets into `reports/forensic/viewer/wtc12_data/wtc12_bundle.js`
+    (`6.6 MB`, `file://`-compatible). Integrated `WTC 7 | WTC 1 | WTC 2` switcher, Plain-English Audit Cards, dynamic matrix
+    tables, and Three.js r147 3D collapse/tilt/shedding viewer + SVG scrubber into `reports/forensic/index.html` while keeping
+    all WTC 7 content untouched.
+- **Verification:** `60 passed` in `pytest -q tests`; pre-registration SHA-256 hashes unchanged; all JS/HTML scripts syntax-checked cleanly.

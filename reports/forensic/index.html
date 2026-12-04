@@ -157,11 +157,28 @@ td .step-btn{padding:2px 7px;font-size:11.5px}
   .shell,.reading-pane{display:block!important;height:auto!important;overflow:visible!important}
   .wrap,.guide-wrap{display:block;padding:0;max-width:none}
 }
-</style></head><body class="tab-guide layout-split">
+/* Building switcher (WTC 7 | WTC 1 | WTC 2) & Three.js WTC 1-2 Viewer */
+body.bldg-wtc7 #wtc1-view,body.bldg-wtc7 #wtc2-view,body.bldg-wtc7 #wtc12-viewer-app{display:none}
+body.bldg-wtc1 #wtc7-reading,body.bldg-wtc1 #wtc2-view,body.bldg-wtc1 #wtc7-viewer-pane,body.bldg-wtc1 #wtc7-tab-seg{display:none}
+body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc1-view,body.bldg-wtc2 #wtc7-viewer-pane,body.bldg-wtc2 #wtc7-tab-seg{display:none}
+.w12-vbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 14px;background:var(--card);border-bottom:1px solid var(--line);font:12.5px/1.3 system-ui,sans-serif}
+.w12-vbar select,.w12-lbl select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 7px;font:inherit}
+.w12-lbl{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--fg)}
+.w12-readout{font:12px ui-monospace,monospace;color:var(--muted);min-width:74px;text-align:right}
+.w12-cam-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 14px;background:var(--th);border-bottom:1px solid var(--line);font:12px/1.3 system-ui,sans-serif}
+.w12-legend{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px;color:var(--muted)}
+.w12-legend span{display:inline-flex;align-items:center;gap:4px}
+.w12-legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+</style></head><body class="tab-guide layout-split bldg-wtc7">
 <header class="site-bar">
-  <div class="brand"><b>WTC 7 Phase 1</b><span>Plain-English Audit, Forensic Report &amp; 3D Model</span></div>
+  <div class="brand"><b id="brand-title">WTC 7 Phase 1</b><span id="brand-sub">Plain-English Audit, Forensic Report &amp; 3D Model</span></div>
   <div class="bar-center">
-    <div class="seg" role="tablist" aria-label="Content section">
+    <div class="seg" id="bldg-seg" role="tablist" aria-label="Building study">
+      <button type="button" role="tab" data-bldg="wtc7" aria-selected="true" class="active">WTC 7</button>
+      <button type="button" role="tab" data-bldg="wtc1" aria-selected="false">WTC 1</button>
+      <button type="button" role="tab" data-bldg="wtc2" aria-selected="false">WTC 2</button>
+    </div>
+    <div class="seg" id="wtc7-tab-seg" role="tablist" aria-label="Content section">
       <button type="button" role="tab" data-tab="guide" aria-selected="true">Plain-English Guide</button>
       <button type="button" role="tab" data-tab="report" aria-selected="false">Technical Report</button>
     </div>
@@ -177,6 +194,7 @@ td .step-btn{padding:2px 7px;font-size:11.5px}
 </header>
 <div class="shell">
   <div class="reading-pane" id="reading-pane">
+    <div id="wtc7-reading">
     <article id="guide-view" class="guide-wrap">
       <div class="guide-hero">
   <div class="eyebrow">Plain-English Engineering Audit &middot; Phase 1 of 3</div>
@@ -710,9 +728,132 @@ energy was about 0.22 of internal energy, so the finer mesh is not clearly the m
 excursions at connection failures and buckling. Reported as a failure, not waived; the evidence that the results are not rate
 effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a href="assets/shell_energy.png"><img src="assets/shell_energy.png" alt="Ratio of kinetic to internal energy (log scale) in the half-rate detailed runs (named runs in colour, the rest grey); dashed line at the preregistered 5 %." loading="lazy"></a><figcaption><b>Figure 12.</b> Ratio of kinetic to internal energy (log scale) in the half-rate detailed runs (named runs in colour, the rest grey); dashed line at the preregistered 5 %.</figcaption></figure><h2 id="limits">9. Limitations</h2><ul class="tight"><li>Phase 1 uses NIST's uniform temperature ramp, not its computed fire temperatures; that is Phase 2.</li><li>The girder's piece drawing is missing; its column 44 end clearance and cut-back are assumed (A96).</li><li>As-built fit-up is unknown; the drawn girder end has about 0.4 in. of margin to the side-plate recess (S11 sweeps &plusmn;0.4 in.).</li><li>Seats, top plates and column faces are rigid planes and springs, not meshed plates; column 79 is fixed except in S5.</li><li>Camber, the W12x26 framing in from the west and the slab's thermal response are not modelled.</li><li>Friction values are proxies (AISC slip coefficient) with no WTC 7 measurement; they are swept, not known.</li><li>The shell solver is new; it is verified against closed-form results and CalculiX for the checks listed, not for every mechanism.</li><li>The sweeps change one input at a time; only two combinations were run, and they disagree. The space between them is not explored.</li><li>The mesh and quasi-static checks fail (Section 8). Runs on two or more threads are not bit-for-bit repeatable: the combined run's events moved by up to 0.07 s between two identical runs.</li><li>All runs were made on one laptop (docs/compute_log.md); a half-rate run took 3.7 to 10 h.</li></ul><h2 id="next">10. Next steps</h2><ol class="find"><li>Find the modelling choice that explains the difference from NIST (gate item 5); the beam-buckling difference is the remaining lead.</li><li>Decide on the two failed checks (<code>docs/phase1_gate.md</code>). The gate stays closed until then.</li><li>Phase 2 (NIST's computed fire temperatures) does not start before the gate passes.</li></ol><h2 id="app">Appendix A. Inputs</h2><details><summary>All assumptions (A01 to A99) with values, status and sources</summary><div class="tw"><table class=""><thead><tr><th>ID</th><th>Input</th><th>Value</th><th>Units</th><th>Status</th><th>Sweep</th><th>Source</th></tr></thead><tbody><tr><td>A01</td><td>Girder, col 44 to col 79</td><td>W33x130, 540 in. long</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 §8.7, Fig. 8-16</td></tr><tr><td>A02</td><td>Floor beams framing into the girder from the east</td><td>W21x44 (northmost) + 4 x W24x55</td><td></td><td>drawing</td><td></td><td>Fig. 8-16 (Structural Drawing S-8 per April 2012 errata); Fig. 8-22 labels all five as W24x55</td></tr><tr><td>A03</td><td>Floor beam span</td><td>624</td><td>in.</td><td>report</td><td></td><td>NCSTAR 1-9 §8.7 (52 ft)</td></tr><tr><td>A04</td><td>Beam positions along girder, measured from col 44</td><td>45.6, 136.8, 246, 355.2, 466.8</td><td>in.</td><td>drawing</td><td></td><td>Digitized from Fig. 8-16 (3.8, 11.4, 20.5, 29.6, 38.9 ft)</td></tr><tr><td>A05</td><td>Girder skew from the beam-normal direction</td><td>14.6</td><td>deg</td><td>drawing</td><td></td><td>Digitized from Fig. 8-16 (girder runs NNE from col 79 to col 44; beams run east)</td></tr><tr><td>A06</td><td>Studs per floor beam</td><td>W24x55: 28; W21x44: 24</td><td></td><td>drawing</td><td></td><td>Fig. 8-16 &lt;28&gt;, &lt;24&gt;</td></tr><tr><td>A07</td><td>Fin connection, beam to girder</td><td>F6: 6 x 7/8 in. A325, standard holes</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 Table 11-2 (east tenant floor W24x55 and W21x44: F6); §2.4 designation</td></tr><tr><td>A08</td><td>Seat at col 79 (STC)</td><td>2 seat bolts (standard holes) + 2 top-clip bolts (slotted)</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 §2.4, §11.2.5, Fig. 2-20</td></tr><tr><td>A09</td><td>Seat at col 44 (STP)</td><td>2 seat bolts + 2 top-plate bolts</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 §2.4, §11.2.5</td></tr><tr><td>A10</td><td>Beam seats at east exterior columns (STP)</td><td>2 seat bolts + 2 top-plate bolts; lateral restraint by column flanges</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 §11.2.5</td></tr><tr><td>A11</td><td>Bolt shear strength, 7/8 in. A325, 20 C</td><td>45</td><td>kip/bolt</td><td>report</td><td></td><td>NCSTAR 1-9 §11.2.4</td></tr><tr><td>A12</td><td>Bolt strength retention with temperature</td><td>Eq. 14, Table E-8 (tensile strength)</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 Appendix E.4</td></tr><tr><td>A13</td><td>Stud shear strength, 3/4 in., 20 C</td><td>19.5</td><td>kip/stud</td><td>report</td><td></td><td>NCSTAR 1-9 §11.2.4</td></tr><tr><td>A14</td><td>Stud strength retention</td><td>Bolt factor (A12), applied only above 300 C</td><td></td><td>assumed</td><td></td><td>§11.2.5 says &#x27;tensile strength reduction factor for steel&#x27; above 300 C; the steel factor itself is in NCSTAR 1-3D, not 1-9, so the bolt factor is used as a proxy</td></tr><tr><td>A15</td><td>Connection and stud temperature</td><td>Average of the two connected parts</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 §11.2.5</td></tr><tr><td>A16</td><td>Column temperature in Phase 1</td><td>20</td><td>C</td><td>assumed</td><td></td><td>Not stated for the §8.8 model; columns heated little (FAQ 11: about 300 C peak, later in time)</td></tr><tr><td>A20</td><td>Col 79 seat width</td><td>12</td><td>in.</td><td>report</td><td></td><td>June 2012 errata (report text said 11 in.)</td></tr><tr><td>A21</td><td>Lateral walk-off distance at col 79</td><td>6.25</td><td>in.</td><td>report</td><td>S2: 5.5, 6, 6.25, 6.5</td><td>June 2012 errata; §11.2.9</td></tr><tr><td>A22</td><td>Axial walk-off distance at col 79</td><td>5.5</td><td>in.</td><td>report</td><td></td><td>June 2012 errata</td></tr><tr><td>A23</td><td>Axial walk-off distance at exterior seats</td><td>4.5</td><td>in.</td><td>report</td><td></td><td>NCSTAR 1-9 §11.2.5</td></tr><tr><td>A24</td><td>Standard-hole half clearance (seat bolts, fin bolts)</td><td>0.03125</td><td>in.</td><td>standard</td><td></td><td>AISC 360 Table J3.3: 15/16 in. hole for 7/8 in. bolt</td></tr><tr><td>A25</td><td>Top-clip / top-plate slot half allowance</td><td>0.125</td><td>in.</td><td>assumed</td><td>S3: 0, 0.125, 0.656</td><td>§11.2.5 says slotted, size not given; AISC 360 Table J3.3 short slot 15/16 x 1-1/8 in.</td></tr><tr><td>A26</td><td>Girder end clearance to col 79 face</td><td>0.5</td><td>in.</td><td>assumed</td><td>S11: 0.25, 0.5, 1</td><td>§11.2.5 models a gap; value not stated</td></tr><tr><td>A27</td><td>Girder end clearance to col 44 face, beam end clearances</td><td>0.5</td><td>in.</td><td>assumed</td><td></td><td>Not stated</td></tr><tr><td>A28</td><td>Girder lateral gap to col 44 flange</td><td>1</td><td>in.</td><td>assumed</td><td>S12: 0.5, 1, 3</td><td>§8.8 describes contact with the inside of the col 44 flange; gap not stated</td></tr><tr><td>A29</td><td>Beam lateral gap to exterior column flanges</td><td>0.25</td><td>in.</td><td>assumed</td><td></td><td>Not stated</td></tr><tr><td>A30</td><td>Col 79 lateral stiffness when flexible</td><td>731</td><td>kip/in.</td><td>assumed</td><td>S5: fixed, flexible</td><td>48 E I / (2h)^3, two storeys pinned, I = 15,051 in.^4 (W14x730 + two 26 x 2 in. plates, App. D), h = 153 in.</td></tr><tr><td>A31</td><td>Bolt shear deformation at failure</td><td>0.25</td><td>in.</td><td>assumed</td><td>S13: 0.15, 0.25, 0.35</td><td>Not stated (§11.2.5 uses secant stiffness at ultimate)</td></tr><tr><td>A32</td><td>Stud slip at failure</td><td>0.2</td><td>in.</td><td>assumed</td><td>S14: 0.1, 0.2, 0.3</td><td>Not stated</td></tr><tr><td>A33</td><td>Friction elastic slip</td><td>0.01</td><td>in.</td><td>assumed</td><td></td><td>Numerical regularization</td></tr><tr><td>A34</td><td>Floor load for the fire case</td><td>87.5</td><td>psf</td><td>report</td><td></td><td>Fig. 11-17 (75 psf dead, 50 psf live) and §11.2.7 (25 % live); matches Fig. 8-24 plateau</td></tr><tr><td>A35</td><td>Girder temperature rule</td><td>(Tg - 20) = 0.828 (Tb - 20)</td><td></td><td>report</td><td></td><td>Fits every row of Table 8-2 and Fig. 8-25</td></tr><tr><td>A36</td><td>Peak beam temperature, uniform ramp</td><td>600</td><td>C</td><td>report</td><td>S7: 400, 500, 600, 700</td><td>§8.8, Fig. 8-25</td></tr><tr><td>A37</td><td>Heating then cooling</td><td>monotonic</td><td></td><td>assumed</td><td>S8: monotonic, heat-cool</td><td>brief</td></tr><tr><td>A38</td><td>Steel for beams and girder</td><td>ASTM A572 Gr. 50</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 §11.2.2</td></tr><tr><td>A39</td><td>Steel property set</td><td>NIST</td><td></td><td>report</td><td>S9: NIST, EC3</td><td>NCSTAR 1-9 Appendix E (A572 rebuilt; Table E-4 duplicates E-3)</td></tr><tr><td>A50</td><td>Yield strength scale</td><td>1</td><td></td><td>assumed</td><td>S10: 0.9, 1, 1.1</td><td>brief: no WTC 7 steel recovered (FAQ 21)</td></tr><tr><td>A51</td><td>Thermal expansion, NIST set</td><td>1.4e-05</td><td>1/C</td><td>report</td><td></td><td>NCSTAR 1-9 §8.7.2 (temperature-dependent function used in LS-DYNA not given)</td></tr><tr><td>A52</td><td>Concrete modulus (slab strips, S6 released)</td><td>3372</td><td>ksi</td><td>standard</td><td></td><td>57000 sqrt(f&#x27;c), f&#x27;c = 3500 psi (§11.2.2)</td></tr><tr><td>A53</td><td>Slab strip area per beam line (S6 released)</td><td>446</td><td>in.^2</td><td>assumed</td><td></td><td>4.0 in. average depth (2.5 in. topping + half of 3 in. ribs, §2.4) x 111 in. beam spacing</td></tr><tr><td>A40</td><td>Girder studs, lower estimate</td><td>22</td><td>studs</td><td>secondary</td><td>S1: 0, 22, 30</td><td>Metabunk forum estimate (one stud per 2 ft); not a drawing count</td></tr><tr><td>A41</td><td>Girder studs, S-8-10 / Salvarinas</td><td>30</td><td>studs</td><td>secondary</td><td></td><td>Reported by an advocacy site citing FOIA drawing S-8-10 and the Salvarinas paper; not verified</td></tr><tr><td>A42</td><td>Seat friction coefficient</td><td>0.3</td><td></td><td>standard</td><td>S4: 0, 0.2, 0.3, 0.45, 0.6</td><td>AISC 360 §J3.8 Class A slip coefficient (proxy); NIST does not describe seat friction</td></tr><tr><td>A43</td><td>Beam-to-slab interface friction after stud failure</td><td>0.3</td><td></td><td>assumed</td><td>S15: 0, 0.3, 0.6</td><td>Not stated; same proxy as A42</td></tr><tr><td>A44</td><td>Girder-to-slab interface</td><td>frictionless contact</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 §11.2.3 (contact transfers gravity, not lateral shear)</td></tr><tr><td>A45</td><td>Slab in-plane constraint</td><td>fixed on all edges</td><td></td><td>report</td><td>S6: fixed, released</td><td>NCSTAR 1-9 §8.8</td></tr><tr><td>A46</td><td>Column lateral restraint</td><td>fixed</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 §8.8</td></tr><tr><td>A48</td><td>Orientation of girder bearing faces</td><td>On the building grid: col 79 north flange face and col 44 web face normal N-S; col 44 flange insides normal E-W</td><td></td><td>drawing</td><td>: grid, square</td><td>Fig. 2-20 Section A-A and Fig. 8-21 draw the girder at an angle to column 79; §8.8 names the col 79 north flange and the col 44 web and flanges as contact surfaces; skew 14.6 deg from Fig. 8-16</td></tr><tr><td>A49</td><td>Friction on bearing faces</td><td>same as seat friction (S4)</td><td></td><td>assumed</td><td></td><td>Not stated</td></tr><tr><td>A47</td><td>Beam initial out-of-straightness in plan</td><td>0.001</td><td>x span</td><td>standard</td><td></td><td>Common design value (AISC Code of Standard Practice L/1000)</td></tr><tr><td>A70</td><td>Steel shell element size</td><td>1.8</td><td>in.</td><td>report</td><td>mesh: 3.6, 1.8</td><td>NCSTAR 1-9 §8.8 (&#x27;typical element sizes ... 1.8 in.&#x27;)</td></tr><tr><td>A71</td><td>Slab shell element size</td><td>7.5</td><td>in.</td><td>report</td><td></td><td>NCSTAR 1-9 §8.8</td></tr><tr><td>A72</td><td>Slab shell</td><td>h: 4; E: 3372; nu: 0.2; rho: 2.17332e-07</td><td>in., ksi, -, kip s^2/in.^4</td><td>assumed</td><td></td><td>Thickness: average depth (A53). E: A52. Normal-weight concrete (NCSTAR 1-9 §2.4), 145 pcf assumed. Linear elastic: the slab is unheated and NIST&#x27;s tension/compression material (§8.8) is not reproduced</td></tr><tr><td>A73</td><td>Slab extent</td><td>west_overhang: 8; south_half_spacing: 55.5</td><td>in.</td><td>report</td><td></td><td>§8.8: west edge parallel to the girder, about 8 in. beyond the flange; south edge at the midline between two beams (half of the 111 in. spacing of A53); north edge on the col 44 line; east edge on the beam ends</td></tr><tr><td>A74</td><td>Col 79 seat</td><td>width: 12; slave_len: 12; edge_spacing: 0.25</td><td>in.</td><td>report</td><td></td><td>Width: errata (A20). Seat extends 5.5 in. along the girder from its end (axial walk-off distance, A22), aligned with the girder (Fig. 8-21 Section A-A). Seat edges also act on the flange underside (edge contact)</td></tr><tr><td>A75</td><td>Col 79 bearing face half-width</td><td>10.95</td><td>in.</td><td>assumed</td><td></td><td>Half of W14x730 flange width plus one 2 in. side plate (Fig. 8-21 &#x27;Plate&#x27; spanning the side-plate projections)</td></tr><tr><td>A76</td><td>Col 44 flange contact length along the girder</td><td>flange_len: 8</td><td>in.</td><td>assumed</td><td></td><td>About half the depth of the exterior column</td></tr><tr><td>A77</td><td>Fin plate</td><td>t: 0.375; n: 6; pitch: 3; edge: 1.5; width: 4.5; bolt_line: 3</td><td>in.</td><td>assumed</td><td></td><td>F6 connection (A07): 6 bolts. Plate thickness, pitch, edge distance and bolt line are typical single-plate values (AISC), not from a WTC 7 drawing. Plate modelled in the beam web plane, welded to the girder web</td></tr><tr><td>A78</td><td>Beam top-flange cope beyond the girder flange tip</td><td>0.5</td><td>in.</td><td>assumed</td><td></td><td>Flush tops (Fig. 8-19 elevation) need a cope; length not stated</td></tr><tr><td>A79</td><td>Exterior seat at the east columns</td><td>width: 8; length: 4.5; gage: 3.5; bolt_edge: 2; slave_len: 10</td><td>in.</td><td>assumed</td><td></td><td>Seat engagement from the axial walk-off distance (A23); width and bolt layout assumed</td></tr><tr><td>A80</td><td>Bolt axial spring</td><td>ka: 1000; tcap: 54.1</td><td>kip/in., kip</td><td>assumed</td><td></td><td>§8.8: separate shear and axial springs. Tension capacity Fnt Ab = 90 ksi x 0.601 in.^2 (AISC 360 Table J3.2, not checked against a copy here) times the bolt factor (A12); stiffness assumed</td></tr><tr><td>A81</td><td>Stud axial spring</td><td>ka: 500</td><td>kip/in.</td><td>assumed</td><td></td><td>Ties the slab to the beam in tension; no tension failure modelled</td></tr><tr><td>A82</td><td>Contact penalty and normal damping</td><td>0.1, 0.1</td><td>(m/dt^2 fraction, damping ratio)</td><td>assumed</td><td></td><td>Penalty scaled by the slave nodal mass so contact does not reduce the stable time step (LS-DYNA SOFT = 1 practice); stick stiffness equal to the normal penalty</td></tr><tr><td>A83</td><td>Hourglass coefficient (stiffness form)</td><td>0.1</td><td></td><td>standard</td><td></td><td>LS-DYNA default QM = 0.1; checked against CalculiX S4 buckling (results/phase1/shell/verification.md)</td></tr><tr><td>A84</td><td>Mass-proportional damping</td><td>1.26</td><td>1/s</td><td>assumed</td><td></td><td>5 % of critical at 2 Hz (about the floor&#x27;s first vertical mode); NIST does not state damping</td></tr><tr><td>A85</td><td>Hold after the temperature ramp</td><td>1.4</td><td>s</td><td>report</td><td></td><td>§8.8, Figs. 8-24 and 8-25: ramp ends at 2.6 s, analysis shown to 4.0 s</td></tr><tr><td>A86</td><td>Time-step safety factor</td><td>0.9</td><td></td><td>assumed</td><td></td><td>Fraction of the smallest element&#x27;s stable step</td></tr><tr><td>A87</td><td>Girder erection bolt positions</td><td>gage: 5.5; edge: 2.5</td><td>in.</td><td>assumed</td><td></td><td>Two bolts each in the seat and in the clip angle or top plate (A08, A09), on either side of the web; gage and end distance assumed (Fig. 8-21 draws them close to the web)</td></tr><tr><td>A88</td><td>Col 79 side cover plates as a lateral stop (Q12)</td><td>clear_half_width: 8.95; depth: 1.8</td><td>in.</td><td>drawing</td><td>Q12: clear, stop</td><td>W14x730 flange width 17.9 in. between the plates; projection (26 - 22.4) / 2 = 1.8 in. (App. D). &#x27;clear&#x27;: girder end outside the recess (Fig. 8-21 Section A-A reading); &#x27;stop&#x27;: end inside it</td></tr><tr><td>A30m</td><td>Col 79 effective mass when flexible (S5)</td><td>0.03</td><td>kip s^2/in.</td><td>assumed</td><td></td><td>About half of two storeys of W14x730 with side plates (900 lb/ft x 25.5 ft / g); only sets the column&#x27;s lateral frequency (about 25 Hz)</td></tr><tr><td>A89</td><td>Girder web region in contact with each beam end</td><td>12</td><td>in.</td><td>assumed</td><td></td><td>Half-length of the girder web patch searched for beam-end bearing</td></tr><tr><td>A90</td><td>Girder skew to the north-south grid</td><td>16.53</td><td>deg</td><td>drawing</td><td></td><td>Frankel E12/13 rev 4: bevel 3 9/16 in 12 (clearly legible); S-8 scales to about 16.2 deg</td></tr><tr><td>A91</td><td>Girder span and end position</td><td>span: 547.625; end79: 13</td><td>in.</td><td>drawing</td><td></td><td>Span between column centres 45&#x27;-7 5/8 (E12/13, 9114, 9102). Girder end at col 79 13.0 in. from the column centre along the girder (9114: bolt line 1&#x27;-5 1/4 from the centre, 4 1/4 from the end; partly legible)</td></tr><tr><td>A92</td><td>Floor beams framing into the girder from the east, stations from col 44 centre along the girder</td><td>stations: 50.0625, 151.688, 272.062, 392.375, 512.75; sections: W21X44, W24X55, W24X55, W24X55, W24X55; lengths: 608.25, 616.25, 625.75, 635.25, 644; studs: 24, 28, 28, 28, 28</td><td>in.</td><td>drawing</td><td></td><td>E12/13: G3005, A3004, B3004, C3004, K3004 (running sums of written segments; the sum is 1/2 in. short of the stated span); piece lengths as written (K3004 fraction not legible)</td></tr><tr><td>A93</td><td>Col 79 orientation</td><td>rotation: 12.36; girder_to_axis: 4.17</td><td>deg</td><td>drawing</td><td></td><td>Girder meets col 79 at 7/8 in 12 (9114, 1091; clearly legible); column axes rotated about 12.3 deg clockwise from the grid (inferred from three members)</td></tr><tr><td>A94</td><td>Col 79 north flange and side plates</td><td>half_depth: 11.1875; plate_end: 13; plate_inner: 8.9375; plate_t: 2</td><td>in.</td><td>drawing</td><td></td><td>W14x730 as fabricated 22 3/8 x 17 7/8 (1091); 2 PL 26 x 2 across the flange tips, centred: face at 11 3/16, plate ends at 13.0, inner faces at +/-8 15/16 from the column centre</td></tr><tr><td>A95</td><td>Col 79 seat (pf) and bolts</td><td>width: 12; length: 8.25; seat_bolts: 17.25; clip_bolts: 15; gage: 5.5</td><td>in.</td><td>drawing</td><td></td><td>PL 8 1/4 x 1 x 1&#x27;-0 aligned with the girder, back edge at the flange face; bolt lines from the column centre along the girder (1091, 9114). Clip angle L6x4x3/8 with standard 15/16 in. holes (sheet default)</td></tr><tr><td>A96</td><td>Col 44</td><td>section: W14X665; slot: 0.125; lat_west: 0.25; lat_east: 1.38; end_gap: 0.5; seat_len: 8.5</td><td>in.</td><td>drawing</td><td></td><td>On the grid, web parallel to the north wall (1370, 9102). Girder enters between the flanges (12.6 in. clear) at 16.5 deg; west flange cut back to clear the column flange (cut-back not dimensioned: 0.25 in. clearance assumed); east gap from geometry; top plate 1 1/8 x 15/16 slots</td></tr><tr><td>A98</td><td>Slab south edge (drawings set)</td><td>south_half_spacing: 54</td><td>in.</td><td>drawing</td><td></td><td>Midline between K3004 and the next beam south, D3004, 9&#x27;-0 away (E12/13); §8.8 puts the south edge on such a midline</td></tr><tr><td>A99</td><td>Slab east edge beyond the beam ends</td><td>8.5</td><td>in.</td><td>assumed</td><td></td><td>§8.8 fixes the slab edges along the exterior girders; the east spandrel runs on the exterior column line, taken as the 0.5 in. end gap (A27) plus half the depth of a W14 exterior column (about 8 in.; column sizes on the east wall not read)</td></tr><tr><td>A97</td><td>Girder end stiffeners at col 79</td><td>width: 5.5; t: 0.75; height: 18; from_end: 0.75</td><td>in.</td><td>drawing</td><td>: omitted, as drawn</td><td>PL 5 1/2 x 3/4 x 1&#x27;-6 both sides of the web (9114, clearly legible); 3/4 in. from the end (partly legible). NIST says they were not modelled</td></tr><tr><td>A60</td><td>Col 79 axial load, floor 8, gravity</td><td>7525</td><td>kip</td><td>report</td><td></td><td>NCSTAR 1-9 §11.3.1</td></tr><tr><td>A61</td><td>Col 79 section, floors 5 to 14</td><td>W14x730 + two 26 in. side plates, 2 in. (floor 14) to 3 in. (floor 5)</td><td></td><td>report</td><td></td><td>NCSTAR 1-9 Appendix D</td></tr><tr><td>A62</td><td>Storey height, tenant floors</td><td>153</td><td>in.</td><td>report</td><td></td><td>NCSTAR 1-9 §5.3 (12 ft 9 in.)</td></tr></tbody></table></div></details><h2 id="files">Appendix B. Where things are</h2><div class="tw"><table class=""><thead><tr><th>Item</th><th>Path</th></tr></thead><tbody><tr><td>Pre-registration</td><td><code>docs/preregistration.md</code></td></tr><tr><td>Assumptions</td><td><code>docs/assumptions.md</code></td></tr><tr><td>Open questions</td><td><code>docs/open_questions.md</code></td></tr><tr><td>Drawing readings and sources</td><td><code>sources/drawings/READING.md, SOURCES.md</code></td></tr><tr><td>Hand calculations</td><td><code>results/phase1/hand_calcs.md</code></td></tr><tr><td>Screening results</td><td><code>results/phase1/summary.md, summary_drawings.md</code></td></tr><tr><td>Detailed model and solver</td><td><code>phase1/shell_model.py, wtc7/xfe/</code></td></tr><tr><td>Detailed results</td><td><code>results/phase1/shell/</code></td></tr><tr><td>Compute log</td><td><code>docs/compute_log.md</code></td></tr><tr><td>This unified site</td><td><code>scripts/build_report.py -&gt; reports/forensic/index.html</code></td></tr><tr><td>3D viewer data</td><td><code>scripts/export_viewer.py -&gt; reports/forensic/viewer/data/</code></td></tr></tbody></table></div>
 <p class="small" style="margin-top:40px">Built 2026-11-25T19:24Z. Repository state: see <code>git log</code>.</p></main></div>
+    </div><!-- /#wtc7-reading -->
+
+    <article id="wtc1-view" class="guide-wrap">
+      <div class="guide-hero">
+        <div class="eyebrow">Pre-Registered 3D Global Propagation Audit &middot; WTC 1 (North Tower)</div>
+        <h1>Does Gravity-Alone Global Collapse Propagate Down All 110 Storeys of WTC 1?</h1>
+        <p class="lead">Independent, pre-registered explicit finite-element audit of all <code>283</code> continuous columns and <code>110</code> storeys (<code>65,636</code> nodes, <code>393,816</code> DOFs, <code>104,836</code> fibre beam-columns, <code>3,093</code> breakable seats/splices) starting where NIST NCSTAR 1-6 stopped at upper-block release.</p>
+        <div class="scorecard" aria-label="WTC 1 verification and audit scorecard">
+          <a href="#w1-card-verdict" class="sc-row"><span><b>1.</b> Primary Pre-Registered Verdict (<code>W1_nist</code>, <code>W1_caseA</code>)</span><span class="chip ok">PROPAGATION SUFFICIENT (TOTAL)</span></a>
+          <a href="#w1-card-verify" class="sc-row"><span><b>2.</b> NIST Gravity, Sway Periods &amp; <code>4 el/storey</code> Mesh Gates</span><span class="chip ok">All &sect;7 Core Gates Passed</span></a>
+          <a href="#w1-card-jolt" class="sc-row"><span><b>3.</b> Audit A: &ldquo;Missing Jolt&rdquo; (<code>1,000 Hz</code> spikes vs. <code>30 fps</code> camera)</span><span class="chip info">Filtered &le; 0.08 g &middot; a = 0.83 g</span></a>
+          <a href="#w1-card-crush" class="sc-row"><span><b>4.</b> Audit B: Simultaneous Crush-Up vs. Crush-Down (<code>N_up / N_down</code>)</span><span class="chip info">10 / 75 Storeys at E6</span></a>
+          <a href="#w1-card-bounds" class="sc-row"><span><b>5.</b> Ambient <code>20 &deg;C</code> 1-Storey Gap, Extreme Bounds &amp; Disclosure</span><span class="chip warn">Gap-1 TOTAL &middot; Arrest Bound INCOMPLETE (6.30%)</span></a>
+        </div>
+      </div>
+
+      <section class="audit-card" id="w1-card-verdict">
+        <div class="card-top"><span class="qnum">Verdict &middot; Post-Initiation Propagation</span><div class="chips"><span class="chip ok">W1_nist: TOTAL (19.25 s)</span> <span class="chip ok">W1_caseA: TOTAL (19.15 s)</span></div></div>
+        <h2>Yes: Once the Floor 93&ndash;98 impact/fire band yields, gravity drives total 110-storey collapse.</h2>
+        <p class="claim"><b>Pre-registered test:</b> Starting from settled service dead + live load (<code>DL + SDL + 0.25 LL</code>) with NIST Case B (<code>W1_nist</code>) or Case A (<code>W1_caseA</code>) aircraft damage and <code>600 &deg;C</code> fire-zone weakening, does the lower 92 storeys of WTC 1 arrest the descending 12-storey upper block?</p>
+        <p>Both NIST pre-collapse configurations trigger descending upper-block motion (<code>E1</code> at <code>1.02&ndash;1.03 s</code>), multi-storey lower crush (<code>E3</code> at <code>3.25 s</code>), and total progressive collapse past Floor 15 (<code>E6</code> at <code>17.75 s</code> in <code>W1_nist</code>, <code>17.60 s</code> in <code>W1_caseA</code>), dropping the Floor 110 roofline <code>1,275&ndash;1,282 ft</code> with <code>9.1%&ndash;9.4%</code> lateral debris shedding outside the <code>207'-2" + 24"</code> overhang.</p>
+        <div class="card-actions">
+          <button type="button" class="step-btn" data-w12-play="W1_nist">&#9654; Play W1_nist in 3D</button>
+          <button type="button" class="step-btn" data-w12-play="W1_gap1">&#9654; Play 20 &deg;C 1-Storey Gap in 3D</button>
+        </div>
+      </section>
+
+      <section class="audit-card" id="w1-card-verify">
+        <div class="card-top"><span class="qnum">Section 7 Gates &middot; Calibration-Free Checks</span><div class="chips"><span class="chip ok">Col 151: -6.2% Peak</span> <span class="chip ok">Repeatability: Exact</span> <span class="chip ok">4 el/storey Mesh: TOTAL</span></div></div>
+        <h2>Every structural, gravity, dynamic period, repeatability, and <code>4 el/storey</code> mesh gate passes.</h2>
+        <p>Before running any collapse trigger, the full 110-storey model reproduces NIST gravity reactions (Fl 105: <code>-2.83%</code>, Fl 98: <code>+1.91%</code>, Fl 91: <code>-4.94%</code>, Fl 89: <code>+2.27%</code>; Concourse base: <code>526,003 kip</code>, <code>50.7%</code> core / <code>49.3%</code> perim) and elastic sway periods (<code>T1 = 10.61 s</code>, <code>-6.9%</code> vs. <code>11.4 s</code>; <code>T2 = 9.59 s</code>, <code>-10.4%</code> vs. <code>10.7 s</code>) with <code>0</code> detached seats or splices and <code>0.0001%</code> static energy error.</p>
+        <p>On the single-storey <code>14 &times; 13.5 &times; 0.25 in.</code> perimeter box column <code>Col 151</code> benchmark, our crippled/folding fibre beam matches <code>wtc7/xfe</code> 3D BLT shell and NIST <code>Fig. 6-14</code> within <code>-8.81% / -6.21%</code> peak (<code>966.0 vs. 1,059.3 / 1,030.0 kip</code>) and <code>-9.94% / -5.49%</code> over <code>0&ndash;2 in.</code> energy. Repeating <code>W1_nist</code> (<code>W1_nist_repeat</code>) is bit-identical across all event times, and doubling crush-zone resolution to <code>4 el/storey</code> (<code>W1_nist_mesh4</code>) yields <code>TOTAL</code> (<code>1,248.1 ft</code>, <code>1.03%</code> max energy error).</p>
+      </section>
+
+      <section class="audit-card" id="w1-card-jolt">
+        <div class="card-top"><span class="qnum">Audit A &middot; 1,000 Hz vs. 30 fps Video</span><div class="chips"><span class="chip info">1,000 Hz peak: -8.07 g</span> <span class="chip info">30 fps min: -0.081 g</span> <span class="chip info">100 ft avg: 0.83 g</span></div></div>
+        <h2>Why high-frequency impact jolts vanish in 30 fps roofline video</h2>
+        <p class="claim"><b>The debate:</b> Critics note that Chandler&rsquo;s <code>30 fps</code> tracking of WTC 1&rsquo;s roofline shows smooth ~<code>0.64 g</code> downward acceleration with no upward &ldquo;jolt&rdquo; reversal, arguing lower columns offered negligible resistance.</p>
+        <p>At exact <code>1,000 Hz</code> physics sampling, lower-tower impact at <code>E2 = 0.83 s</code> produces sharp upward deceleration spikes (<code>-8.07 g</code> in <code>W1_nist</code>, <code>-8.43 g</code> in <code>W1_caseA</code>, <code>-15.76 g</code> in <code>W1_nist_mesh4</code>). Because elastic/plastic waves cross the 12-storey framed tube and local plate crippling/splice failures uncouple sequential columns over milliseconds, central-differencing the same roofline displacement at broadcast <code>30 fps</code> filters those spikes down to <code>-0.081 g</code> (<code>W1_nist</code>), <code>+0.064 g</code> (<code>W1_caseA</code>), or <code>+0.004 g</code> (<code>W1_nist_mesh4</code>), giving a smooth early <code>100 ft</code> downward acceleration of <code>0.81&ndash;0.85 g</code> (and <code>0.63 g</code> in <code>W1_gap1</code>).</p>
+      </section>
+
+      <section class="audit-card" id="w1-card-crush">
+        <div class="card-top"><span class="qnum">Audits B &amp; D &middot; Crush Partition &amp; Mass Ledger</span><div class="chips"><span class="chip info">N_up / N_down: 3/5 &rarr; 10/75</span> <span class="chip ok">Shed Mass: 9.1%&ndash;9.6%</span></div></div>
+        <h2>Both crush-up and crush-down occur together, dominated ~7.5 : 1 by lower-tower crush-down</h2>
+        <p>Floor 110 roofline descent accompanies simultaneous crushing above the impact zone (<code>N_up = 3</code> at <code>4 s</code> &rarr; <code>10</code> at <code>E6</code>) and below it (<code>N_down = 5</code> at <code>4 s</code> &rarr; <code>75</code> storeys at <code>E6</code> in <code>W1_nist</code>; <code>10 / 85</code> in <code>mesh4</code>; <code>9 / 79</code> in <code>Case A</code>). Physical mass is 100% conserved throughout every run: <code>9.1%&ndash;9.6%</code> sheds outside the building footprint while <code>~89%</code> stays within the confined rubble column.</p>
+      </section>
+
+      <section class="audit-card" id="w1-card-bounds">
+        <div class="card-top"><span class="qnum">Threshold, Bounds &amp; Honest Disclosures</span><div class="chips"><span class="chip warn">W1_combined_arrest: INCOMPLETE (6.30%)</span> <span class="chip info">17 / 59 Core Runs Complete</span></div></div>
+        <h2>Ambient 1-storey gap (<code>20 &deg;C</code>) and compact-section bounds still drive total collapse; <code>W1_combined_arrest</code> disclosed</h2>
+        <p>Even at <code>20 &deg;C</code> with no fire, a 1-storey 100% column removal across Floors 97&ndash;98 (<code>W1_gap1</code>) drives <code>TOTAL</code> collapse (<code>1,247.6 ft</code>, <code>a = 0.63 g</code>, <code>1.36%</code> energy err), as do ambient post-impact damage alone (<code>W1_P6_T20C</code>: <code>TOTAL</code>, <code>1,266.2 ft</code>, <code>1.61%</code> err) and compact sections with zero local plate softening (<code>W1_P2_compact</code>: <code>TOTAL</code>, <code>1,314.9 ft</code>, <code>1.76%</code> err).</p>
+        <p>Only the simultaneous extreme arrest-favouring bound (<code>W1_combined_arrest</code>: <code>20 &deg;C</code>, <code>0.0 LL</code>, <code>1.25&times;</code> fold/seat capacity, <code>1.50&times;</code> splice capacity, <code>2.0%</code> damping) resisted long enough to finish the <code>25.0 s</code> cap as <code>INCOMPLETE</code> &mdash; still having dropped <code>1,165.9 ft</code> with <code>69</code> lower storeys crushed and transiently reaching <code>6.30%</code> energy-balance error at <code>t = 16 s</code> (decaying to <code>3.64%</code> at <code>t = 24 s</code>), which sets the aggregate matrix <code>&lt; 5%</code> gate flag to <code>FAIL</code> and is reported here without waiver per &sect;&sect; 3 &amp; 7. Currently <code>17 / 59</code> core, baseline, verification, gap-threshold, and combined bound runs are complete; the <code>42</code> single-parameter sweep variants can be resumed via <code>wtc12/run_matrix.py</code>.</p>
+        <div class="card-actions">
+          <button type="button" class="step-btn" data-w12-play="W1_P2_compact">&#9654; Play Compact Bound</button>
+          <button type="button" class="step-btn" data-w12-play="W1_P6_T20C">&#9654; Play 20 &deg;C No-Fire</button>
+        </div>
+      </section>
+
+      <section class="audit-card" id="w1-card-table">
+        <h2>WTC 1 Completed Pre-Registered Runs</h2>
+        <div class="tw"><table><thead><tr><th>Run ID</th><th>Outcome</th><th>Drop (ft)</th><th>E1 / E2 / E6 (s)</th><th>a<sub>30,min</sub> (g)</th><th>a<sub>100ft</sub> (g)</th><th>N<sub>up</sub>/N<sub>dn</sub></th><th>Max Tilt (E/S)</th><th>Shed</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc1-matrix-tbody"></tbody></table></div>
+      </section>
+    </article>
+
+    <article id="wtc2-view" class="guide-wrap">
+      <div class="guide-hero">
+        <div class="eyebrow">Pre-Registered 3D Global Propagation Audit &middot; WTC 2 (South Tower)</div>
+        <h1>Does WTC 2&rsquo;s 29-Storey Tilting Upper Block Topple Overboard or Drive Total Collapse?</h1>
+        <p class="lead">Explicit 110-storey, 283-column nonlinear propagation audit (<code>65,540</code> nodes, <code>393,240</code> DOFs, <code>104,836</code> fibre beam-columns, rotated <code>90&deg; CCW</code> in plan per NCSTAR 1 Fig. 1-3) testing asymmetric southeast impact, <code>600 &deg;C</code> fire release, dynamic East/South tilt, and overboard shedding.</p>
+        <div class="scorecard" aria-label="WTC 2 verification and audit scorecard">
+          <a href="#w2-card-verdict" class="sc-row"><span><b>1.</b> Primary Pre-Registered Verdict (<code>W2_nist</code>, <code>W2_caseC</code>)</span><span class="chip ok">PROPAGATION SUFFICIENT (TOTAL)</span></a>
+          <a href="#w2-card-verify" class="sc-row"><span><b>2.</b> NIST Gravity, Sway Periods &amp; <code>4 el/storey</code> Mesh Gate</span><span class="chip ok">All Gates Passed</span></a>
+          <a href="#w2-card-tilt" class="sc-row"><span><b>3.</b> Audit C: Topple-vs-Crush Trajectory (+45.6&deg; E Tilt &amp; <code>+8&deg; E</code> Pre-Tilt)</span><span class="chip ok">Lower Columns Tear Under Tilt &rarr; TOTAL</span></a>
+          <a href="#w2-card-jolt" class="sc-row"><span><b>4.</b> Audit A &amp; B: No 30 fps Jolt (<code>+0.25 g</code> min) &amp; <code>22 / 69</code> Crush Ratio</span><span class="chip info">Zero 30 fps Reversal</span></a>
+          <a href="#w2-card-bounds" class="sc-row"><span><b>5.</b> 75% SE Partial Gap &amp; Extreme Combined Arrest Bound</span><span class="chip ok">Every WTC 2 Bound &rarr; TOTAL (&le; 3.8% Err)</span></a>
+        </div>
+      </div>
+
+      <section class="audit-card" id="w2-card-verdict">
+        <div class="card-top"><span class="qnum">Verdict &middot; Post-Initiation Propagation</span><div class="chips"><span class="chip ok">W2_nist: TOTAL (15.75 s)</span> <span class="chip ok">W2_caseC: TOTAL (15.55 s)</span></div></div>
+        <h2>Yes: Even with ~45&deg; Eastward tilt, WTC 2 shears beneath the eccentric upper block into total collapse.</h2>
+        <p class="claim"><b>The asymmetric tilt question:</b> Because WTC 2&rsquo;s 29-storey upper block tilted dramatically eastward (<code>~20&ndash;25&deg;</code> early, even higher in air), could it pivot and shed laterally overboard (<code>TOPPLE_SHED</code>) leaving the lower core/perimeter below Floor 50 standing, or does eccentric plunging overload tear down all 110 storeys?</p>
+        <p>In both NIST Case D (<code>W2_nist</code>) and Case C (<code>W2_caseC</code>), upper-block release occurs around <code>E1 = 1.01&ndash;1.02 s</code>, reaches severe lateral tilt (<code>E5</code> at <code>8.85&ndash;8.90 s</code>, peaking at <code>+45.6&deg; E / +24.4&deg; S</code>), yet simultaneously shears and crushes the lower perimeter/core down past Floor 15 (<code>E6</code> at <code>14.20 s</code> Case D; <code>14.00 s</code> Case C), shedding <code>9.9%&ndash;10.6%</code> mass overboard while driving <code>1,214&ndash;1,248 ft</code> total vertical drop.</p>
+        <div class="card-actions">
+          <button type="button" class="step-btn" data-w12-play="W2_nist">&#9654; Play W2_nist in 3D</button>
+          <button type="button" class="step-btn" data-w12-play="W2_P8_tilt8E">&#9654; Play +8&deg; E Pre-Tilted P8</button>
+        </div>
+      </section>
+
+      <section class="audit-card" id="w2-card-verify">
+        <div class="card-top"><span class="qnum">Section 7 Gates &middot; Calibration-Free Checks</span><div class="chips"><span class="chip ok">Gravity Within 5.2%</span> <span class="chip ok">T1/T2: -7.5% / -10.9%</span> <span class="chip ok">Mesh4: TOTAL (1.02% Err)</span></div></div>
+        <h2>Gravity loads, MER 75&ndash;76 load transfer, elastic periods, and <code>4 el/storey</code> mesh checks pass.</h2>
+        <p>Settled static gravity matches NIST NCSTAR 1-6v2 / 1-6C across all reference levels (Fl 105: <code>-2.67%</code>, Fl 83: <code>+5.20%</code>, Fl 77 above MER 75&ndash;76: <code>-2.32%</code>, Fl 73 below MER 75&ndash;76: <code>+3.96%</code>; base reaction <code>525,003 kip</code>, <code>50.8%</code> core / <code>49.2%</code> perim) and fundamental periods (<code>T1 = 10.54 s</code>, <code>-7.5%</code>; <code>T2 = 9.53 s</code>, <code>-10.9%</code>). Doubling crush-zone resolution around Floors 70&ndash;90 to <code>4 el/storey</code> (<code>W2_nist_mesh4</code>) converges to <code>TOTAL</code> (<code>1,239.5 ft</code>, <code>22/67</code> crush ratio, <code>9.6%</code> shed, <code>1.02%</code> max energy error).</p>
+      </section>
+
+      <section class="audit-card" id="w2-card-tilt">
+        <div class="card-top"><span class="qnum">Audit C &middot; Pre-Tilt +8&deg; E / +3.5&deg; S Sensitivity</span><div class="chips"><span class="chip ok">W2_P8_tilt8E: TOTAL (1.34% Err)</span> <span class="chip info">Shed: 18.0%</span></div></div>
+        <h2>Imposing <code>+8.0&deg; E, +3.5&deg; S</code> initial tilt doubles overboard shedding (18%) but still collapses totally.</h2>
+        <p>When we explicitly initialize the entire 29-storey upper block at <code>+8.0&deg; E, +3.5&deg; S</code> (<code>W2_P8_tilt8E</code>, cleanly rotated across coordinates and nodal triads), asymmetric overturning reaches <code>E5</code> faster (<code>7.35 s</code>) and sheds nearly twice as much mass outside the footprint (<code>18.0%</code> vs. <code>9.9%</code>), yet the tilted upper mass still overloads and tears the West/North lower frame down past Floor 15 to <code>TOTAL</code> (<code>1,305.4 ft</code> drop, <code>E6 = 15.05 s</code>, <code>1.34%</code> energy error).</p>
+      </section>
+
+      <section class="audit-card" id="w2-card-jolt">
+        <div class="card-top"><span class="qnum">Audits A &amp; B &middot; 30 fps Jolt &amp; Upper Crush-Up</span><div class="chips"><span class="chip info">30 fps min: +0.245 g</span> <span class="chip info">N_up / N_down: 22 / 69</span></div></div>
+        <h2>Greater 29-storey mass produces stronger crush-up (22 storeys) and zero 30 fps jolt reversal.</h2>
+        <p>While raw <code>1,000 Hz</code> roofline sensors record <code>-7.40 g</code> to <code>-10.90 g</code> elastic/impact spikes at <code>E2 = 0.78 s</code>, the 29-storey upper tube filters them so <code>30 fps</code> sampling never even drops below <code>+0.24 g</code> (<code>+0.245 g</code> Case D, <code>+0.352 g</code> Case C, <code>+0.472 g</code> <code>mesh4</code>; <code>0.88&ndash;0.91 g</code> over first <code>100 ft</code>). Simultaneous upper crush-up reaches <code>21&ndash;24</code> storeys alongside <code>63&ndash;70</code> lower crushed storeys.</p>
+      </section>
+
+      <section class="audit-card" id="w2-card-bounds">
+        <div class="card-top"><span class="qnum">Threshold &amp; Combined Bounds</span><div class="chips"><span class="chip ok">75% SE Cut: TOTAL</span> <span class="chip ok">Combined Arrest: TOTAL (3.76% Err)</span></div></div>
+        <h2>Neither <code>20 &deg;C</code> steel nor the combined arrest-favouring extreme bound halts WTC 2.</h2>
+        <p>Every WTC 2 scenario tested &mdash; including asymmetric <code>20 &deg;C</code> 1-storey <code>75%</code> SE section cut (<code>W2_gap1_75pct</code>: <code>TOTAL</code>, <code>1,272.0 ft</code>, <code>1.26%</code> err), post-impact <code>20 &deg;C</code> without fire (<code>W2_P6_T20C</code>: <code>TOTAL</code>, <code>1,292.9 ft</code>, <code>1.39%</code> err), worst-case collapse bound (<code>W2_combined_collapse</code>: <code>TOTAL</code>, <code>1,185.2 ft</code>, <code>1.05%</code> err), and even the simultaneous arrest-favouring extreme bound (<code>W2_combined_arrest</code>: <code>TOTAL</code>, <code>1,319.2 ft</code>, <code>19.5%</code> shed, <code>3.76%</code> err) &mdash; finishes <code>TOTAL</code> within the <code>5%</code> energy-balance gate.</p>
+        <div class="card-actions">
+          <button type="button" class="step-btn" data-w12-play="W2_gap1_75pct">&#9654; Play 75% SE 1-Storey Cut</button>
+          <button type="button" class="step-btn" data-w12-play="W2_P6_T20C">&#9654; Play 20 &deg;C No-Fire</button>
+        </div>
+      </section>
+
+      <section class="audit-card" id="w2-card-table">
+        <h2>WTC 2 Completed Pre-Registered Runs</h2>
+        <div class="tw"><table><thead><tr><th>Run ID</th><th>Outcome</th><th>Drop (ft)</th><th>E1 / E2 / E6 (s)</th><th>a<sub>30,min</sub> (g)</th><th>a<sub>100ft</sub> (g)</th><th>N<sub>up</sub>/N<sub>dn</sub></th><th>Max Tilt (E/S)</th><th>Shed</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc2-matrix-tbody"></tbody></table></div>
+      </section>
+    </article>
   </div>
   <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize reading pane and 3D viewer" tabindex="0"></div>
-  <section class="viewer-pane" id="viewer-pane" aria-label="Interactive 3D shell model viewer">
+  <section class="viewer-pane" id="viewer-pane" aria-label="Interactive 3D structural model viewer">
+    <div id="wtc7-viewer-pane">
     <div class="preset-bar">
       <span class="muted">Quick 3D presets:</span>
       <button type="button" class="preset-btn" data-viewer="a=check_rate_half">Baseline</button>
@@ -876,6 +1017,8 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
     </ul>
   </details>
 </div>
+    </div><!-- /#wtc7-viewer-pane -->
+    <div id="wtc12-viewer-app"></div>
   </section>
 </div>
 <script src="viewer/vendor/vue-3.5.13.global.prod.js"></script>
@@ -883,16 +1026,29 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
 <script src="viewer/vendor/OrbitControls-0.147.0.js"></script>
 <script src="viewer/data/index.js"></script>
 <script src="viewer/viewer.js"></script>
+<script src="viewer/wtc12_data/wtc12_bundle.js"></script>
+<script src="viewer/wtc12_viewer.js"></script>
 <script>
 (function(){
   var W7 = window.WTC7;
   var k = 'wtc7-theme', b = document.getElementById('theme');
   var splitter = document.getElementById('splitter');
   var readingPane = document.getElementById('reading-pane');
+  var bldgBtns = document.querySelectorAll('[data-bldg]');
   var tabBtns = document.querySelectorAll('[data-tab]');
   var layoutBtns = document.querySelectorAll('[data-layout]');
   var presetBtns = document.querySelectorAll('.preset-btn[data-viewer]');
+  var rawHash = location.hash.slice(1);
+  var hashParams = new URLSearchParams(rawHash.indexOf('=') >= 0 ? rawHash : '');
+  var curBldg = (hashParams.get('bldg') === 'wtc1' || hashParams.get('bldg') === 'wtc2') ? hashParams.get('bldg') : 'wtc7';
   var curTab = W7.initTab || 'guide', curLayout = W7.initLayout || 'split';
+  var brandTitle = document.getElementById('brand-title');
+  var brandSub = document.getElementById('brand-sub');
+  var BLDG_META = {
+    wtc7: { title: 'WTC 7 Phase 1', sub: 'Plain-English Audit, Forensic Report & 3D Model', page: 'WTC 7 Phase 1 — Plain-English Audit, Forensic Report & 3D Model' },
+    wtc1: { title: 'WTC 1 Global Study', sub: '110-Storey, 283-Column Propagation, Missing Jolt & 3D Model', page: 'WTC 1 Global Collapse Audit — 3D Propagation & Missing Jolt' },
+    wtc2: { title: 'WTC 2 Global Study', sub: '110-Storey, 283-Column Tilt-vs-Crush, Shedding & 3D Model', page: 'WTC 2 Global Collapse Audit — 3D Tilt-vs-Crush & Mass Ledger' }
+  };
 
   function setTheme(t){
     if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
@@ -908,11 +1064,39 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
     });
   }
 
+  function renderWtc12Tables(){
+    var data = window.WTC12_DATA;
+    if (!data || !data.matrix_summary || !data.matrix_summary.runs) return;
+    [1, 2].forEach(function(tw){
+      var tb = document.getElementById('wtc' + tw + '-matrix-tbody');
+      if (!tb) return;
+      var rows = data.matrix_summary.runs.filter(function(r){ return r.tower === tw; });
+      tb.innerHTML = rows.map(function(r){
+        var ev = r.events || {};
+        var eStr = (ev.E1 != null ? ev.E1.toFixed(2) : '—') + ' / ' + (ev.E2 != null ? ev.E2.toFixed(2) : '—') + ' / ' + (ev.E6 != null ? ev.E6.toFixed(2) : '—');
+        var cls = r.outcome === 'TOTAL' ? 'ok' : (r.outcome === 'INCOMPLETE' ? 'warn' : 'info');
+        var errCls = r.max_energy_err > 0.05 ? ' class="chip bad"' : '';
+        var playBtn = (data.keyframes && data.keyframes[r.id])
+          ? '<button type="button" class="step-btn" data-w12-play="' + r.id + '">&#9654;</button>'
+          : '<span class="small">&mdash;</span>';
+        return '<tr><td><code>' + r.id + '</code></td><td><span class="chip ' + cls + '">' + r.outcome + '</span></td>' +
+          '<td>' + r.drop_ft.toFixed(1) + '</td><td><code>' + eStr + '</code></td>' +
+          '<td>' + r.min_30fps_g.toFixed(3) + '</td><td>' + r.mean_100ft_g.toFixed(2) + '</td>' +
+          '<td>' + r.n_up_end + '/' + r.n_down_end + '</td>' +
+          '<td>' + r.peak_east_deg.toFixed(1) + '&deg; / ' + r.peak_south_deg.toFixed(1) + '&deg;</td>' +
+          '<td>' + (100 * r.shed_frac).toFixed(1) + '%</td>' +
+          '<td><span' + errCls + '>' + (100 * r.max_energy_err).toFixed(2) + '%</span></td>' +
+          '<td>' + playBtn + '</td></tr>';
+      }).join('');
+    });
+  }
+
   function syncHash(){
     var q = new URLSearchParams();
+    if (curBldg !== 'wtc7') q.set('bldg', curBldg);
     q.set('tab', curTab);
     q.set('layout', curLayout);
-    if (W7.viewer) {
+    if (curBldg === 'wtc7' && W7.viewer) {
       var vp = W7.viewer.getHashParams();
       if (vp.a) q.set('a', vp.a);
       if (vp.b) q.set('b', vp.b);
@@ -926,8 +1110,17 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
   W7.syncHash = syncHash;
 
   function applyUI(){
-    document.body.classList.remove('tab-guide', 'tab-report', 'layout-split', 'layout-reading', 'layout-3d');
-    document.body.classList.add('tab-' + curTab, 'layout-' + curLayout);
+    document.body.classList.remove('tab-guide', 'tab-report', 'layout-split', 'layout-reading', 'layout-3d', 'bldg-wtc7', 'bldg-wtc1', 'bldg-wtc2');
+    document.body.classList.add('tab-' + curTab, 'layout-' + curLayout, 'bldg-' + curBldg);
+    bldgBtns.forEach(function(btn){
+      var on = btn.getAttribute('data-bldg') === curBldg;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var bm = BLDG_META[curBldg] || BLDG_META.wtc7;
+    if (brandTitle) brandTitle.textContent = bm.title;
+    if (brandSub) brandSub.textContent = bm.sub;
+    document.title = bm.page;
     tabBtns.forEach(function(btn){
       var on = btn.getAttribute('data-tab') === curTab && curLayout !== '3d';
       btn.classList.toggle('active', on);
@@ -938,8 +1131,21 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
       btn.classList.toggle('active', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    if (W7.viewer) W7.viewer.setContext(curTab, curLayout);
+    if (curBldg === 'wtc7' && W7.viewer) W7.viewer.setContext(curTab, curLayout);
+    if (curBldg !== 'wtc7' && window.WTC12_VIEWER) {
+      requestAnimationFrame(function(){ window.WTC12_VIEWER.resize(); });
+    }
     syncHash();
+  }
+
+  function setBldg(nextB){
+    curBldg = (nextB === 'wtc1' || nextB === 'wtc2') ? nextB : 'wtc7';
+    applyUI();
+    if (curBldg !== 'wtc7' && window.WTC12_VIEWER) {
+      window.WTC12_VIEWER.selectRun(curBldg === 'wtc1' ? 'W1_nist' : 'W2_nist', 0.0, false, null, 'iso');
+    }
+    if (readingPane) readingPane.scrollTop = 0;
+    window.scrollTo(0, 0);
   }
 
   function setTab(t){
@@ -956,6 +1162,9 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
     applyUI();
   }
 
+  bldgBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){ setBldg(btn.getAttribute('data-bldg')); });
+  });
   tabBtns.forEach(function(btn){
     btn.addEventListener('click', function(){ setTab(btn.getAttribute('data-tab')); });
   });
@@ -984,6 +1193,19 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
   }
 
   document.addEventListener('click', function(e){
+    var w12Btn = e.target.closest('[data-w12-play]');
+    if (w12Btn) {
+      e.preventDefault();
+      var rid = w12Btn.getAttribute('data-w12-play');
+      var targetBldg = rid.indexOf('W2') === 0 ? 'wtc2' : 'wtc1';
+      if (curBldg !== targetBldg) curBldg = targetBldg;
+      if (curLayout === 'reading') curLayout = window.innerWidth >= 1100 ? 'split' : '3d';
+      applyUI();
+      if (window.WTC12_VIEWER) {
+        window.WTC12_VIEWER.selectRun(rid, 0.0, true, rid.indexOf('W2') === 0 ? 'tilt' : 'jolt', rid.indexOf('W2') === 0 ? 'east' : 'iso');
+      }
+      return;
+    }
     var stepEl = e.target.closest('[data-viewer-step]');
     if (stepEl) {
       e.preventDefault();
@@ -1030,6 +1252,7 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
       pct = Math.max(28, Math.min(70, pct));
       document.documentElement.style.setProperty('--split', pct.toFixed(2) + '%');
       if (W7.viewer) W7.viewer.resize();
+      if (window.WTC12_VIEWER) window.WTC12_VIEWER.resize();
     }
     splitter.addEventListener('pointerdown', function(e){
       dragging = true;
@@ -1055,7 +1278,11 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
     });
   }
 
+  renderWtc12Tables();
   applyUI();
+  if (curBldg !== 'wtc7' && window.WTC12_VIEWER) {
+    window.WTC12_VIEWER.selectRun(curBldg === 'wtc1' ? 'W1_nist' : 'W2_nist', 0.0, false, null, 'iso');
+  }
   if (W7.anchor && document.getElementById(W7.anchor)) {
     requestAnimationFrame(function(){ scrollToTarget(W7.anchor); });
   }

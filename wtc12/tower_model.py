@@ -58,12 +58,15 @@ G_IN_S2 = 386.1
 
 
 def make_wtc12_steel(grade_key: str, fy_scale: float = 1.0) -> Material:
-    """Build temperature-dependent J2/uniaxial `Material` from `NCSTAR 1-6C Table 3-1` & `1-3D Table 6-2`."""
+    """Build temperature-dependent J2/uniaxial `Material` from `NCSTAR 1-6C Table 3-1` & `1-3D Table 6-2`.
+    Perimeter column grades (`P*`) include the `1.22x` rigid spandrel-panel-zone elastic stiffness factor
+    documented in `NCSTAR 1-2A §3.2.6` (p. 40) while keeping yield/ultimate strengths and density physical."""
     g = STEEL_GRADES[grade_key]
     fy0 = g["fy_rt"] * fy_scale
     fu0 = g["fu_rt"] * fy_scale
     e_rat, fy_rat = nist_temp_factors(T_GRID)
-    Ev = 29700.0 * e_rat
+    e_mult = 1.22 if grade_key.startswith("P") else 1.0
+    Ev = (29700.0 * e_mult) * e_rat
     # Thermal expansion of structural steel from 20 C (NCSTAR 1-3D Eq. 4-2):
     dT = np.maximum(T_GRID - 20.0, 0.0)
     eth = (1.20e-5 + 0.40e-8 * dT) * dT
@@ -106,13 +109,15 @@ def build_tower_model(
     n_sub: int = 2,
     fl_range: tuple[int, int] = (1, 111),
     breakable_band: tuple[int, int] | None = None,
+    crush_refine_band: tuple[int, int] | None = None,
+    ll_fraction: float = 0.25,
     s_fold: float = 1.0,
     compact_boxes: bool = False,
     fy_scale: float = 1.0,
     seat_cap_scale: float = 1.0,
     splice_cap_scale: float = 1.0,
     footprint_margin_in: float = 24.0,
-    dt_min: float | None = 1.2e-4,
+    dt_min: float | None = 2.6e-4,
 ) -> TowerAssembly:
     """Assemble the 3D WTC 1 (`tower=1`) or WTC 2 (`tower=2`) explicit structural model."""
     fl_min, fl_max = fl_range
@@ -180,13 +185,19 @@ def build_tower_model(
                 node_ids_m.append(nid)
                 node_levels_m.append(fl)
 
-    # Intermediate column subdivision nodes (k = 1 .. n_sub-1):
-    if n_sub > 1:
-        for fl_low in range(fl_min, fl_max):
+    # Intermediate column subdivision nodes (k = 1 .. n_sub_fl - 1, supporting 4 el/storey in `crush_refine_band`!):
+    def _nsub_for_storey(fl_low: int) -> int:
+        if crush_refine_band is not None and crush_refine_band[0] <= fl_low < crush_refine_band[1]:
+            return max(2 * n_sub, 4)
+        return n_sub
+
+    for fl_low in range(fl_min, fl_max):
+        ns_fl = _nsub_for_storey(fl_low)
+        if ns_fl > 1:
             z0 = elevs[fl_low]["z_in"]
             z1 = elevs[fl_low + 1]["z_in"]
-            for sub_k in range(1, n_sub):
-                zk = z0 + (z1 - z0) * (sub_k / n_sub)
+            for sub_k in range(1, ns_fl):
+                zk = z0 + (z1 - z0) * (sub_k / ns_fl)
                 for cid in col_ids:
                     ci = cols[cid]
                     nid = len(xyz_list)
@@ -274,9 +285,6 @@ def build_tower_model(
                 truss_end_nodes[(fl, li)] = (n_ext, n_int)
                 node_ids_s.extend([n_ext, n_int])
                 node_levels_s.extend([fl, fl])
-                if fl < fl_max:
-                    node_ids_m.extend([n_ext, n_int])
-                    node_levels_m.extend([fl, fl])
 
                 c_ext = TOWER_CONNECTIONS["MER_WF_CONN" if is_wf else ("TRUSS_EXT_LONG" if is_long else "TRUSS_EXT_SHORT")]
                 c_int = TOWER_CONNECTIONS["MER_WF_CONN" if is_wf else "TRUSS_CORE_SEAT"]
@@ -328,10 +336,11 @@ def build_tower_model(
                     sname = get_w_sec(cs["shape"])
                 up_v = (1.0, 0.0, 0.0) if tower == 1 else (0.0, 1.0, 0.0)
 
+            ns_fl = _nsub_for_storey(fl_low)
             n_bot = splice_top_override.get((cid, fl_low), col_nodes[(cid, fl_low)])
             n_top = col_nodes[(cid, fl_low + 1)]
-            chain = [n_bot] + [sub_nodes[(cid, fl_low, k)] for k in range(1, n_sub)] + [n_top]
-            for s_i in range(n_sub):
+            chain = [n_bot] + [sub_nodes[(cid, fl_low, k)] for k in range(1, ns_fl)] + [n_top]
+            for s_i in range(ns_fl):
                 col_batches.setdefault((sname, gname, up_v), []).append((cid, fl_low, chain[s_i], chain[s_i + 1]))
 
     for (sname, gname, up_v), items in col_batches.items():
@@ -342,12 +351,20 @@ def build_tower_model(
 
     # ------------------------------------------------------------------
     # 3. Add 52-in. Perimeter Spandrel Belts at Every Floor (`fl_min+1 .. fl_max`)
+    #    Uses Timoshenko shear-equivalent depth `h_eff = 52 / sqrt(1 + Phi)` (`Phi = 12 E I / (kappa G A L_clear^2)`)
+    #    with `b_eff = A / h_eff` so mass & axial belt area are 100 % exact while Vierendeel shear stiffness is physical.
     # ------------------------------------------------------------------
     perim_ring_ids = [f"{s}{i:02d}" for s in (1, 2, 3, 4) for i in range(1, 60)]
     spandrel_elems: dict[int, np.ndarray] = {}
+    # Timoshenko shear factor (1 + Phi) combined with rigid 14-in. column panel-zone factor (40 / 26)^3 = 3.64
+    # (`NCSTAR 1-2A §3.2.6` & `NCSTAR 1-6C §4.1` MPC184 rigid panel offset):
+    phi_spand = 12.0 * 2.6 * (52.0**2 / 12.0) / ((5.0 / 6.0) * (26.0**2))
+    rigid_panel_gain = (40.0 / 26.0) ** 3
+    h_spand_eff = 52.0 * math.sqrt(rigid_panel_gain / (1.0 + phi_spand))
     for fl in range(fl_min + 1, fl_max + 1):
         ps_rep = perimeter_column_spec(30, min(fl, 110))
-        sp_sec = get_rect_sec("spandrel", ps_rep["t_spandrel"], 52.0)
+        b_spand_eff = (ps_rep["t_spandrel"] * 52.0) / h_spand_eff
+        sp_sec = get_rect_sec("spandrel", b_spand_eff, h_spand_eff)
         sp_grade = ps_rep["grade"] if fl < 107 else "P50"
         n_ring = len(perim_ring_ids)
         conn_sp = np.array([
@@ -395,15 +412,15 @@ def build_tower_model(
         e_core = m.add_beams(conn_c, c_sec, "C42", part="core_beams")
         fl_eids = [e_core]
 
-        # Tributary non-structural core slab + SDL + 0.25 LL + antenna mass distributed to the 47 core nodes:
-        w_core_kip = AREA_CORE_FT2 * (finfo["dl_core_psf"] + 0.25 * finfo["ll_core_psf"]) / 1000.0 + finfo["extra_core_kip"]
+        # Tributary non-structural core slab + SDL + ll_fraction * LL + antenna mass distributed to the 47 core nodes:
+        w_core_kip = AREA_CORE_FT2 * (finfo["dl_core_psf"] + ll_fraction * finfo["ll_core_psf"]) / 1000.0 + finfo["extra_core_kip"]
         m_per_core = (w_core_kip / G_IN_S2) / 47.0
         for cid in col_ids:
             if cols[cid]["zone"] == "core":
                 extra_nodal_nodes.append(col_nodes[(cid, fl)])
                 extra_nodal_masses.append(m_per_core)
 
-        # Outer floor trusses + tributary outer floor slab + SDL + 0.25 LL + curtain wall cladding:
+        # Outer floor trusses + tributary outer floor slab + SDL + ll_fraction * LL + curtain wall cladding:
         if finfo["dl_outer_psf"] > 0.0:
             conn_long, conn_short = [], []
             tr_mass_nodes: list[int] = []
@@ -421,7 +438,7 @@ def build_tower_model(
             e_s = m.add_beams(np.array(conn_short, np.int32), mer_floor_sec if is_mer_or_wf else truss_short_sec, "TR50", part="floor_trusses")
             fl_eids.extend([e_l, e_s])
 
-            w_out_kip = AREA_OUTER_FT2 * (finfo["dl_outer_psf"] + 0.25 * finfo["ll_outer_psf"]) / 1000.0
+            w_out_kip = AREA_OUTER_FT2 * (finfo["dl_outer_psf"] + ll_fraction * finfo["ll_outer_psf"]) / 1000.0
             m_per_end = (w_out_kip / G_IN_S2) / len(tr_mass_nodes)
             extra_nodal_nodes.extend(tr_mass_nodes)
             extra_nodal_masses.extend([m_per_end] * len(tr_mass_nodes))
@@ -509,7 +526,7 @@ def build_tower_model(
         mlevel=np.asarray(node_levels_m, np.int32),
         xlim=(-lim, +lim), ylim=(-lim, +lim),
         zmin_grid=z_base - 288.0, dz_cell=144.0,
-        r_cap=75.0, clr=18.0, z_ground=z_base, use_ground=True,
+        r_cap=55.0, clr=6.5, z_ground=z_base, use_ground=True,
         mu=0.30, ktf=0.25, gmax=48.0,
     )
 
@@ -530,6 +547,65 @@ def build_tower_model(
         tower_contact=tc, f_gravity=f_grav, roof_corner_nodes=roof_corners, fl110_nodes=fl110_nds,
         elem_mid_z=elem_mid_z,
     )
+
+
+def save_tower_checkpoint(ta: TowerAssembly, path: Path) -> None:
+    """Save settled 3D tower mechanical state to compressed `.npz` so runs start at settled equilibrium."""
+    m = ta.model
+    kw = dict(
+        x=m.x, Rnode=m.Rnode, v=m.v, w=m.w,
+        b_plastic=m.b_plastic, bel=m.bel, bq=m.bq, bsig=m.bsig, bepsp=m.bepsp, bm1=m.bm1, bdiag=m.bdiag,
+        bfac=m.bfac, bfac_prev=m.bfac_prev, energy=m.energy, kinout=m.kinout, w_ext=np.array([m.w_ext]),
+    )
+    if ta.seat_joints is not None:
+        kw["seat_state"] = ta.seat_joints.state
+        kw["seat_jq"] = ta.seat_joints.jq
+        kw["seat_fsv"] = ta.seat_joints.fsv
+    if ta.splice_joints is not None:
+        kw["splice_state"] = ta.splice_joints.state
+        kw["splice_jq"] = ta.splice_joints.jq
+        kw["splice_fsv"] = ta.splice_joints.fsv
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(path, **kw)
+
+
+def load_tower_checkpoint(ta: TowerAssembly, path: Path) -> None:
+    """Restore settled 3D tower state from `.npz` and reset clock `t = 0.0` for dynamic trigger start."""
+    m = ta.model
+    d = np.load(path)
+    m.x[:] = d["x"]
+    m.Rnode[:] = d["Rnode"]
+    m.v.fill(0.0)
+    m.w.fill(0.0)
+    m.b_plastic[:] = d["b_plastic"]
+    m.bel[:] = d["bel"]
+    m.bq[:] = d["bq"]
+    m.bsig[:] = d["bsig"]
+    m.bepsp[:] = d["bepsp"]
+    m.bm1[:] = d["bm1"]
+    m.bdiag[:] = d["bdiag"]
+    m.bfac[:] = d["bfac"]
+    m.bfac_prev[:] = d["bfac_prev"]
+    # Keep settled elastic strain energy as baseline w_ext = IE_settled so post-trigger energy ledger starts exact:
+    ie0 = float(d["energy"][0] + d["energy"][1])
+    j0 = 0.0
+    if ta.seat_joints is not None and "seat_state" in d:
+        ta.seat_joints.state[:] = d["seat_state"]
+        ta.seat_joints.jq[:] = d["seat_jq"]
+        ta.seat_joints.fsv[:] = d["seat_fsv"]
+        j0 += ta.seat_joints.internal_work()
+    if ta.splice_joints is not None and "splice_state" in d:
+        ta.splice_joints.state[:] = d["splice_state"]
+        ta.splice_joints.jq[:] = d["splice_jq"]
+        ta.splice_joints.fsv[:] = d["splice_fsv"]
+        j0 += ta.splice_joints.internal_work()
+    m.energy[:] = [ie0, 0.0, float(d["energy"][2]), 0.0]
+    m.kinout[:] = [0.0, 0.0, ie0 + j0]
+    m.w_ext = ie0 + j0
+    m.ke0 = 0.0
+    m.t = 0.0
+    m.cycle = 0
+    m._prepared = False
 
 
 def apply_impact_damage(ta: TowerAssembly, case_name: str, bfac_target: float = 0.0) -> list[int]:

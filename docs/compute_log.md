@@ -275,3 +275,21 @@ sleeps as well (the half-rate runs took 3.7 to 4.7 h). No result depends on wall
     - **`W2_diag_20C_Baseline`: `STANDS`** (`drop = 0.48 in.`, `v_z = +0.01 in./s`, `tilt = (+0.02° E, +0.02° S)`, `KE/IE = 0.303 %`, `err = 0.015 %`, `DCR = (0.651, 0.588)` -> saved `wtc2_Baseline_post_impact.npz`).
     - Brackets: `W1_diag_20C_Low` **`STANDS`** (`0.66 in.`, `0.331 %`), `W1_diag_20C_High` **`STANDS`** (`0.83 in.`, `0.728 %`), `W2_diag_20C_Low` **`STANDS`** (`0.47 in.`, `1.081 %`), `W2_diag_20C_High` **`LOCAL_FAILURE_ARREST`** (`0.51 in.`, `+0.24 in./s`, `2.105 %`).
   - **Root-cause confirmation (`Q2`):** Both towers stand stably at `20 °C` with under `1 in.` roof settlement once the physical diagonal slit, true `52-in.` spandrel `Mp`, intact-floor slab continuity, `compact_boxes=True`, and `0.6–0.7 s` impact ramp replace the flat rectangle + `0.05 s` shock + fibre box-folding trigger.
+
+### 2026-12-04 (cont.): Part B Gate #3 Verification & Gate 2 Complete 22-Case Fire-Initiation Matrix
+
+- **Gate #3 Thermal & Creep Benchmarks (`.venv/bin/python wtc_impact/thermal_creep.py` -> `results/impact_init/thermal_verification.{json,md}`):**
+  - Closed-form insulated SFRM ODE (`dt = 1.0 s`): **`0.000000 %` RMS** (`< 1.0 %` PASS).
+  - Bare steel radiation+convection ODE (`1.0 s` vs `0.01 s` ref): **`0.001384 %` RMS** (`< 1.0 %` PASS).
+  - SFRM stripping contrast: stripped floor truss reaches `600 °C` in `2.0 min`; upgraded `2.2-in. BS_II` truss stays at `319.59 °C` max under travelling fire (`428.4 °C` after `60 min` constant `1000 °C`).
+  - `NCSTAR 1-6C Eqs. 7–9` creep (`600 °C, 15 ksi, 30 min`): `16.0496 %` (`0.0000 %` error vs Eq. 7 closed-form; `0.0 %` at `T <= 350 °C`).
+- **Part B Gate 2 — Pre-Registered `22`-Case Fire & Creep Matrix (`.venv/bin/python wtc_impact/run_initiation_matrix.py --workers 4 --threads 1` -> `results/impact_init/initiation_summary.{json,md}`, `results/impact_init/runs/*.json`):**
+  - Modeled with `midspan_trusses=True` composite floor framing (each `20 °C` post-impact checkpoint re-verified `STANDS` before heating), `33` thermal groups (`max(btg) = 32 < 64`), smooth sub-stepped trapezoidal `NCSTAR 1-6C` creep every `20` cycles, **zero** imposed pull-in forces, **zero** artificial Hat Truss `Fy` boosts, and **zero** WTC 2 elastic super-element.
+  - Energy conservation across all `22 / 22` full-tower runs: **`0.17 % – 0.55 %`** max error (`<< 5.0 %`).
+  - **WTC 1 (`10 / 11` `INITIATED_COLLAPSE`, `1 / 11` `LOCAL_FAILURE_ARREST`):**
+    - `W1_ImpactBase_StrippedSFRM`: **`INITIATED_COLLAPSE`** at **`88.7 min`** (obs. `102 min`), `drop = 12.77 ft`, `tilt = (+1.0° E, -4.5° S)`, `max_bow = 146.1 in.` South, `err = 0.35 %`. Bracket `Low/High`: `88.7 / 84.0 min` (`0.36 % / 0.31 %`).
+    - `W1_Sens_T600` (`600 °C` peak, stripped): **`LOCAL_FAILURE_ARREST`** (`0.58 ft` drop, `0.0°` tilt, `bow = 30.0 in.`, `err = 0.55 %`); `W1_Sens_T800`: `105.0 min` (`0.48 %`).
+    - `W1_FireOnly_IntactSFRM`: `105.0 min` (`0.37 %`); `W1_FireOnly_Bare`: `46.7 min` (`0.33 %`); `W1_ImpactBase_IntactSFRM`: `105.0 min` (`0.38 %`); `W1_Sens_CreepOFF`: `88.7 min` (`0.43 %`); `W1_Sens_FyNominal`: `86.3 min` (`0.33 %`); `W1_Sens_CoreIntact`: `91.0 min` (`0.36 %`).
+  - **WTC 2 (`11 / 11` `INITIATED_COLLAPSE`):**
+    - `W2_ImpactBase_StrippedSFRM`: **`INITIATED_COLLAPSE`** at **`38.7 min`** (obs. `56 min`), `drop = 12.15 ft`, `tilt = (+4.6° E, +2.2° S)`, `max_bow = 51.7 in.` East, `err = 0.19 %`. Bracket `Low/High`: `40.0 / 37.3 min` (`0.17 % / 0.23 %`).
+    - `W2_Sens_T600`: `60.0 min` (`0.42 %`); `W2_Sens_T800`: `45.3 min` (`0.27 %`); `W2_FireOnly_IntactSFRM`: `60.0 min` (`0.26 %`); `W2_FireOnly_Bare`: `28.0 min` (`0.26 %`); `W2_ImpactBase_IntactSFRM`: `60.0 min` (`0.33 %`); `W2_Sens_CreepOFF`: `40.0 min` (`0.26 %`); `W2_Sens_FyNominal`: `37.3 min` (`0.17 %`); `W2_Sens_CoreIntact`: `40.0 min` (`0.17 %`).

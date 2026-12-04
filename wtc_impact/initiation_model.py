@@ -12,6 +12,7 @@ three clean pre-initiation physical refinements while leaving `wtc12/` and `wtc7
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 from pathlib import Path
@@ -23,6 +24,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+from wtc_impact.thermal_creep import build_thermal_histories, creep_strain_increment
 
 from wtc7.xfe import (
     EP_GRID,
@@ -63,11 +66,11 @@ PHI_SPANDREL = 12.0 * 2.6 * (52.0**2 / 12.0) / ((5.0 / 6.0) * (26.0**2))
 K_SHEAR_SPANDREL = ((40.0 / 26.0) ** 3) / (1.0 + PHI_SPANDREL)  # ~0.27027
 
 
-def _make_spandrel_material(grade_key: str) -> Material:
+def _make_spandrel_material(grade_key: str, fy_scale: float = 1.0) -> Material:
     """True 52-in. spandrel steel with `E_eff = K_SHEAR_SPANDREL * E(T)` and exact `Fy(T)` & steel density."""
     g = STEEL_GRADES[grade_key]
-    fy0 = g["fy_rt"]
-    fu0 = g["fu_rt"]
+    fy0 = g["fy_rt"] * fy_scale
+    fu0 = g["fu_rt"] * fy_scale
     e_rat, fy_rat = nist_temp_factors(T_GRID)
     Ev = (29700.0 * K_SHEAR_SPANDREL) * e_rat
     dT = np.maximum(T_GRID - 20.0, 0.0)
@@ -84,6 +87,8 @@ def build_initiation_tower(
     breakable_band: tuple[int, int] | None = None,
     ll_fraction: float = 0.25,
     dt_min: float | None = 2.6e-4,
+    midspan_trusses: bool = False,
+    fy_mode: str = "measured",
 ) -> TowerAssembly:
     """Assemble the 110-storey, 283-column pre-initiation WTC 1 or WTC 2 structural model."""
     fl_min, fl_max = fl_range
@@ -93,9 +98,10 @@ def build_initiation_tower(
 
     m = Model(contact_alpha=0.08, contact_zeta=0.18)
     for gk in STEEL_GRADES:
-        m.add_material(make_wtc12_steel(gk, fy_scale=1.0))
+        fy_sc = (STEEL_GRADES[gk]["fy_nom"] / STEEL_GRADES[gk]["fy_rt"]) if fy_mode == "nominal" else 1.0
+        m.add_material(make_wtc12_steel(gk, fy_scale=fy_sc))
         if gk.startswith("P"):
-            m.add_material(_make_spandrel_material(gk))
+            m.add_material(_make_spandrel_material(gk, fy_scale=fy_sc))
 
     sec_cache: dict[tuple, str] = {}
 
@@ -103,9 +109,10 @@ def build_initiation_tower(
         key = ("box", round(B, 4), round(D, 4), round(tf, 4), round(tw_out, 4), round(tw_in, 4), grade)
         if key not in sec_cache:
             sname = f"box_{B:g}x{D:g}_{tf:g}_{tw_out:g}_{tw_in:g}_{grade}_c"
+            fy_ref = STEEL_GRADES[grade]["fy_nom" if fy_mode == "nominal" else "fy_rt"]
             m.add_beam_section(box_beam_section(
                 sname, B, D, tf, tw_out, tw_in, E_ref=29700.0,
-                fy_ref=STEEL_GRADES[grade]["fy_rt"], compact=True,
+                fy_ref=fy_ref, compact=True,
             ))
             sec_cache[key] = sname
         return sec_cache[key]
@@ -212,6 +219,7 @@ def build_initiation_tower(
     st_na, st_nb, st_kind, st_e1, st_e2 = [], [], [], [], []
     st_kt, st_kc, st_kv, st_gap, st_wax, st_wlat, st_ncap, st_vcap = [], [], [], [], [], [], [], []
     truss_end_nodes: dict[tuple[int, int], tuple[int, int]] = {}
+    truss_mid_nodes: dict[tuple[int, int], int] = {}
 
     if breakable_band is not None:
         b_lo, b_hi = breakable_band
@@ -229,6 +237,12 @@ def build_initiation_tower(
                 n_int = len(xyz_list); xyz_list.append([xc, yc, z_fl])
                 truss_end_nodes[(fl, li)] = (n_ext, n_int)
                 node_ids_s.extend([n_ext, n_int]); node_levels_s.extend([fl, fl])
+                if midspan_trusses and not is_wf:
+                    n_mid = len(xyz_list)
+                    xyz_list.append([0.5 * (xp + xc), 0.5 * (yp + yc), z_fl])
+                    truss_mid_nodes[(fl, li)] = n_mid
+                    node_ids_s.append(n_mid); node_levels_s.append(fl)
+                    node_ids_m.append(n_mid); node_levels_m.append(fl)
                 mer_conn = dict(TOWER_CONNECTIONS["MER_WF_CONN"], kind=1, ncap=600.0, vcap=600.0, walk_ax=4.0, walk_lat=4.0)
                 c_ext = mer_conn if is_wf else TOWER_CONNECTIONS["TRUSS_EXT_LONG" if is_long else "TRUSS_EXT_SHORT"]
                 c_int = mer_conn if is_wf else TOWER_CONNECTIONS["TRUSS_CORE_SEAT"]
@@ -335,8 +349,15 @@ def build_initiation_tower(
             tr_mass_nodes: list[int] = []
             for li, (pcid, ccid, is_long) in enumerate(truss_plan):
                 nA, nB = truss_end_nodes.get((fl, li), (col_nodes[(pcid, fl)], col_nodes[(ccid, fl)]))
-                tr_mass_nodes.extend([nA, nB])
-                (conn_long if is_long else conn_short).append([nA, nB])
+                tgt_list = conn_long if is_long else conn_short
+                if (fl, li) in truss_mid_nodes:
+                    nM = truss_mid_nodes[(fl, li)]
+                    tgt_list.append([nA, nM])
+                    tgt_list.append([nM, nB])
+                    tr_mass_nodes.extend([nA, nM, nM, nB])
+                else:
+                    tr_mass_nodes.extend([nA, nB])
+                    tgt_list.append([nA, nB])
             e_l = m.add_beams(np.array(conn_long, np.int32), mer_floor_sec if is_mer_or_wf else truss_long_sec, "TR50", part="floor_trusses")
             e_s = m.add_beams(np.array(conn_short, np.int32), mer_floor_sec if is_mer_or_wf else truss_short_sec, "TR50", part="floor_trusses")
             fl_eids.extend([e_l, e_s])
@@ -459,13 +480,15 @@ def build_initiation_tower(
     fl110_nds = [col_nodes[(c, top_fl)] for c in ("101", "130", "201", "230", "301", "330", "401", "430", "501", "1008")]
     elem_mid_z = 0.5 * (m.x0[m.bconn[:, 0], 2] + m.x0[m.bconn[:, 1], 2])
 
-    return TowerAssembly(
+    ta = TowerAssembly(
         tower=tower, model=m, elevs=elevs, cols=cols, fl_min=fl_min, fl_max=fl_max, n_sub=n_sub,
         col_nodes=col_nodes, col_elems=col_elems, spandrel_elems=spandrel_elems,
         floor_elems=floor_elems, hat_elems=hat_elems, seat_joints=seat_js, splice_joints=splice_js,
         tower_contact=tc, f_gravity=f_grav, roof_corner_nodes=roof_corners, fl110_nodes=fl110_nds,
         elem_mid_z=elem_mid_z,
     )
+    ta.truss_mid_nodes = truss_mid_nodes
+    return ta
 
 
 def ensure_settled_initiation_tower(tower: int, threads: int = 2) -> tuple[TowerAssembly, dict]:
@@ -836,3 +859,542 @@ def run_post_impact_20c(
         removed=rem_info,
         trace=trace,
     )
+
+
+def _fire_zone_id(tower: int, x: float, y: float) -> int:
+    """Spatial fire zone `0..3` matching `thermal_creep.fire_gas_temp`."""
+    if tower == 1:
+        if abs(x) <= 830.0 and abs(y) <= 530.0:
+            return 1  # Core
+        if y >= 400.0:
+            return 0  # North
+        if y <= -400.0:
+            return 2  # South
+        return 3      # East / West
+    if abs(x) <= 530.0 and abs(y) <= 830.0:
+        return 1      # Core
+    if x >= 350.0:
+        return 2      # East / SE
+    if y <= -650.0:
+        return 0      # South entry
+    return 3          # North / West
+
+
+def assign_fire_thermal_groups(
+    ta: TowerAssembly,
+    tower: int,
+    impact_map: dict,
+    sfrm_mode: str = "stripped",
+) -> dict:
+    """Assign `btg` and joint `tgroup` (`0..32`, strictly `< 64`) for fire zone floors."""
+    assert sfrm_mode in ("intact", "stripped", "all_bare")
+    m = ta.model
+    elevs = ta.elevs
+    fl_lo, fl_hi = (92, 99) if tower == 1 else (77, 84)
+    z_lo = elevs[fl_lo]["z_in"] - 12.0
+    z_hi = elevs[fl_hi]["z_in"] + 12.0
+
+    # Pre-index beam component roles:
+    is_floor = np.zeros(m.nb, dtype=bool)
+    for pname in ("floor_trusses", "floor_slab_bridging", "floor_slab_diag", "floor_diaphragm"):
+        for arr in m.beam_parts.get(pname, ()):
+            is_floor[arr] = True
+    is_core_beam = np.zeros(m.nb, dtype=bool)
+    for arr in m.beam_parts.get("core_beams", ()):
+        is_core_beam[arr] = True
+    is_spandrel = np.zeros(m.nb, dtype=bool)
+    for arr in m.beam_parts.get("spandrels", ()):
+        is_spandrel[arr] = True
+
+    perim_col_eids = np.zeros(m.nb, dtype=bool)
+    core_col_cid: dict[int, str] = {}
+    for (cid, _fl), eids in ta.col_elems.items():
+        if ta.cols[cid]["zone"] == "perimeter":
+            for e in eids:
+                perim_col_eids[e] = True
+        else:
+            for e in eids:
+                core_col_cid[int(e)] = cid
+
+    xa = m.x0[m.bconn[:, 0], :2]
+    xb = m.x0[m.bconn[:, 1], :2]
+    mid_xy = 0.5 * (xa + xb)
+    mid_z = ta.elem_mid_z
+    in_band = (mid_z >= z_lo) & (mid_z <= z_hi)
+
+    # Debris/SFRM stripping check from Part A impact swath `cells` (+-1 floor vertically, 260 in. laterally):
+    sfrm_core_set = set(impact_map.get("sfrm_stripped_core_cols", []))
+    floor_cell_list = [
+        (elevs[int(fl_str)]["z_in"], np.asarray(bbox.get("cells", []), float))
+        for fl_str, bbox in impact_map.get("destroyed_floors", {}).items()
+        if len(bbox.get("cells", []))
+    ]
+    near_debris = np.zeros(m.nb, dtype=bool)
+    if sfrm_mode == "stripped" and floor_cell_list:
+        rad_s = 260.0
+        rad_s2 = rad_s * rad_s
+        band_idx = np.nonzero(in_band)[0]
+        pts_list = [0.25 * xa[band_idx] + 0.75 * xb[band_idx], mid_xy[band_idx], 0.75 * xa[band_idx] + 0.25 * xb[band_idx]]
+        zb = mid_z[band_idx]
+        hit_b = np.zeros(len(band_idx), dtype=bool)
+        for zf, cells in floor_cell_list:
+            z_ok = np.abs(zb - zf) <= 220.0
+            if not np.any(z_ok):
+                continue
+            sub_i = np.nonzero(z_ok)[0]
+            for pts in pts_list:
+                p_sub = pts[sub_i]
+                d2 = ((p_sub[:, None, 0] - cells[None, :, 0]) ** 2 + (p_sub[:, None, 1] - cells[None, :, 1]) ** 2).min(axis=1)
+                hit_b[sub_i[d2 <= rad_s2]] = True
+        near_debris[band_idx[hit_b]] = True
+
+    btg = np.zeros(m.nb, dtype=np.int32)
+    counts = dict(stripped_truss=0, intact_truss=0, stripped_core_col=0, intact_core_col=0)
+    for eid in np.nonzero(in_band)[0]:
+        eid_i = int(eid)
+        if eid_i in core_col_cid:
+            z_id = _fire_zone_id(tower, float(mid_xy[eid_i, 0]), float(mid_xy[eid_i, 1]))
+            cid = core_col_cid[eid_i]
+            stripped = (sfrm_mode == "all_bare") or (sfrm_mode == "stripped" and cid in sfrm_core_set)
+            c_id = 4 if stripped else 5
+            counts["stripped_core_col" if stripped else "intact_core_col"] += 1
+        elif perim_col_eids[eid_i] or is_spandrel[eid_i]:
+            z_id = _fire_zone_id(tower, float(mid_xy[eid_i, 0]), float(mid_xy[eid_i, 1]))
+            stripped = (sfrm_mode == "all_bare") or (sfrm_mode == "stripped" and bool(near_debris[eid_i]))
+            c_id = 2 if stripped else 3
+        elif is_core_beam[eid_i]:
+            z_id = 1
+            stripped = (sfrm_mode == "all_bare") or (sfrm_mode == "stripped" and bool(near_debris[eid_i]))
+            c_id = 6 if stripped else 7
+        elif is_floor[eid_i]:
+            z_id = _fire_zone_id(tower, float(mid_xy[eid_i, 0]), float(mid_xy[eid_i, 1]))
+            stripped = (sfrm_mode == "all_bare") or (sfrm_mode == "stripped" and bool(near_debris[eid_i]))
+            c_id = 0 if stripped else 1
+            counts["stripped_truss" if stripped else "intact_truss"] += 1
+        else:
+            continue
+        btg[eid_i] = 1 + 8 * z_id + c_id
+
+    assert int(btg.max()) <= 32, f"btg overflow: {btg.max()}"
+    m.btg[:] = btg
+
+    # Joint thermal groups: seats inherit connected floor-truss group if in band, splices inherit column group:
+    truss_eids_arr = np.concatenate(m.beam_parts.get("floor_trusses", [np.zeros(0, np.int32)]))
+    node_truss_tg: dict[int, int] = {}
+    for eid in truss_eids_arr:
+        tg_e = int(btg[int(eid)])
+        if tg_e > 0:
+            node_truss_tg[int(m.bconn[eid, 0])] = tg_e
+            node_truss_tg[int(m.bconn[eid, 1])] = tg_e
+
+    if ta.seat_joints is not None:
+        js = ta.seat_joints
+        jtg = np.zeros(len(js.na), dtype=np.int32)
+        for i in range(len(js.na)):
+            tg_a = node_truss_tg.get(int(js.na[i]), 0)
+            if tg_a > 0:
+                jtg[i] = tg_a
+            else:
+                nb_i = int(js.nb[i])
+                if nb_i >= 0:
+                    zn = float(m.x0[nb_i, 2])
+                    if z_lo <= zn <= z_hi:
+                        zid = _fire_zone_id(tower, float(m.x0[nb_i, 0]), float(m.x0[nb_i, 1]))
+                        cid_j = 0 if sfrm_mode == "all_bare" else 1
+                        jtg[i] = 1 + 8 * zid + cid_j
+        js.tgroup[:] = jtg
+
+    if ta.splice_joints is not None:
+        js = ta.splice_joints
+        jtg = np.zeros(len(js.na), dtype=np.int32)
+        for i in range(len(js.na)):
+            nb_i = int(js.nb[i])
+            if nb_i >= 0 and z_lo <= float(m.x0[nb_i, 2]) <= z_hi:
+                zid = _fire_zone_id(tower, float(m.x0[nb_i, 0]), float(m.x0[nb_i, 1]))
+                cid_j = 2 if sfrm_mode == "all_bare" else 3
+                jtg[i] = 1 + 8 * zid + cid_j
+        js.tgroup[:] = jtg
+
+    return counts
+
+
+def _rezero_orphan_gravity(ta: TowerAssembly) -> None:
+    """Re-zero gravity `fpat` on nodes whose attached beams all have `bfac <= 0.5` after checkpoint load."""
+    m = ta.model
+    alive = m.bfac > 0.5
+    connected = np.zeros(m.nn, dtype=bool)
+    ab = m.bconn[alive]
+    if len(ab):
+        connected[ab[:, 0]] = True
+        connected[ab[:, 1]] = True
+    orph = ~connected
+    if np.any(orph):
+        m.fpat[orph, :] = 0.0
+        m.v[orph, :] = 0.0
+        m.w[orph, :] = 0.0
+
+
+def _run_ramp_from_settled(ta: TowerAssembly, impact_map: dict, t_ramp_end: float = 2.0) -> None:
+    """Apply diagonal impact map from settled state over physical transit time and damp out to `t_ramp_end`."""
+    m = ta.model
+    defer_state: dict = {}
+    rem_arr, _ = apply_diagonal_impact_map(ta, impact_map, include_heavy=True, bfac_target=1.0, defer_state=defer_state)
+    orphans = defer_state["orphans"]
+    fpat0_orph = defer_state["fpat0"]
+    jmasks = defer_state["jmasks"]
+    t_ramp = float(impact_map["trajectory"]["impact_dur_s"])
+    detached = False
+
+    m.damping = 2.0 * 0.045 * (2.0 * math.pi * 0.090)
+    m._prepare()
+    while m.t < t_ramp_end - 1e-9:
+        dt_step = min(m.dt, t_ramp_end - m.t)
+        tn = m.t + dt_step
+        if tn < t_ramp:
+            frac = 0.5 * (1.0 + math.cos(math.pi * tn / t_ramp))
+            m.bfac[rem_arr] = frac
+            if len(orphans):
+                m.fpat[orphans, :] = frac * fpat0_orph
+        else:
+            m.bfac[rem_arr] = 0.0
+            if not detached:
+                if len(orphans):
+                    m.fpat[orphans, :] = 0.0
+                    m.v[orphans, :] = 0.0
+                    m.w[orphans, :] = 0.0
+                for js, jmask in zip(m.joint_sets, jmasks):
+                    js.state[jmask] = 2
+                detached = True
+        m.step(1.0)
+
+
+def ensure_g2_checkpoints(tower: int, fy_mode: str = "measured", threads: int = 2) -> tuple[TowerAssembly, Path, Path]:
+    """Build or verify `midspan_trusses=True` settled and Baseline `20 C` post-impact checkpoints."""
+    brk_band = (89, 101) if tower == 1 else (74, 86)
+    ta = build_initiation_tower(
+        tower=tower, n_sub=2, fl_range=(1, 111), breakable_band=brk_band,
+        midspan_trusses=True, fy_mode=fy_mode,
+    )
+    m = ta.model
+    m.lib.set_threads(threads)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    settled_p = OUT_DIR / f"wtc{tower}_g2_{fy_mode}_settled.npz"
+    post_p = OUT_DIR / f"wtc{tower}_g2_{fy_mode}_post_impact.npz"
+
+    if settled_p.exists():
+        load_tower_checkpoint(ta, settled_p)
+    else:
+        m.damping = 9.0
+        m.run(1.50, lam=lambda t: 0.5 * (1.0 - math.cos(math.pi * min(1.0, t / 0.55))))
+        m.damping = 3.5
+        m.run(2.20, lam=lambda _t: 1.0)
+        added_frac = float(m.added_mass) / max(float(m.mass_phys.sum()), 1e-12)
+        assert added_frac < 0.05, f"G2 added_mass_pct={100*added_frac:.2f}% (> 5%)"
+        assert (ta.seat_joints.state == 2).sum() == 0
+        assert (ta.splice_joints.state == 2).sum() == 0
+        m.v.fill(0.0); m.w.fill(0.0)
+        save_tower_checkpoint(ta, settled_p)
+        load_tower_checkpoint(ta, settled_p)
+
+    if not post_p.exists():
+        maps = json.loads((OUT_DIR / "impact_maps.json").read_text())
+        imap = maps[f"WTC{tower}_Baseline"]
+        z110_0 = float(m.x[ta.fl110_nodes, 2].mean())
+        _run_ramp_from_settled(ta, imap, t_ramp_end=2.5)
+        drop_in = abs(z110_0 - float(m.x[ta.fl110_nodes, 2].mean()))
+        ke_ie = float(m.kinout[0] / max(m.energy[0], 1e-9))
+        err = float(m.energy_summary()["rel_error"])
+        assert drop_in < 2.0 and ke_ie < 0.015 and err < 0.01, (
+            f"WTC{tower} g2 20C sanity failed: drop={drop_in:.2f}in ke/ie={100*ke_ie:.3f}% err={100*err:.3f}%"
+        )
+        m.v.fill(0.0); m.w.fill(0.0)
+        save_tower_checkpoint(ta, post_p)
+    return ta, settled_p, post_p
+
+
+def _apply_creep_substep(
+    m: Model,
+    T_groups: np.ndarray,
+    t_fire_sec: float,
+    dt_fire_sec: float,
+    active_mask: np.ndarray,
+    truss_mask: np.ndarray,
+    sec_A: np.ndarray,
+    sec_Ix: np.ndarray,
+    sec_zmax: np.ndarray,
+    fy_rt: np.ndarray,
+) -> float:
+    """Apply smooth sub-stepped `NCSTAR 1-6C Eqs. 7-9` thermal creep with exact trapezoidal work accounting."""
+    alive = active_mask & (m.bfac > 0.5) & (m.b_plastic < 2)
+    T_el = T_groups[m.btg]
+    hot = alive & (T_el > 350.0)
+    idx = np.nonzero(hot)[0]
+    if not len(idx):
+        m.step(1.0)
+        return 0.0
+
+    sig_ax = m.bdiag[idx, 0] / np.maximum(sec_A[idx], 1e-6)
+    deps_ax = creep_strain_increment(sig_ax, T_el[idx], fy_rt[idx], t_fire_sec, dt_fire_sec, max_d_eps=0.0004)
+    N_pre = m.bdiag[idx, 0].copy()
+    m.bq[idx, 0] += deps_ax
+
+    t_hot = hot & truss_mask
+    t_idx = np.nonzero(t_hot)[0]
+    if len(t_idx):
+        zm = np.maximum(sec_zmax[t_idx], 0.5)
+        Ix_v = np.maximum(sec_Ix[t_idx], 1e-3)
+        M2A_pre = m.bdiag[t_idx, 1].copy()
+        M2B_pre = m.bdiag[t_idx, 2].copy()
+        de_A = creep_strain_increment(M2A_pre * zm / Ix_v, T_el[t_idx], fy_rt[t_idx], t_fire_sec, dt_fire_sec, max_d_eps=0.0004)
+        de_B = creep_strain_increment(M2B_pre * zm / Ix_v, T_el[t_idx], fy_rt[t_idx], t_fire_sec, dt_fire_sec, max_d_eps=0.0004)
+        dth_A = np.clip((de_A / zm) * (m.bL0[t_idx] / 3.0), -0.0010, 0.0010)
+        dth_B = np.clip((de_B / zm) * (m.bL0[t_idx] / 3.0), -0.0010, 0.0010)
+        m.bq[t_idx, 1] += dth_A
+        m.bq[t_idx, 2] += dth_B
+
+    m.step(1.0)
+
+    alive_post = m.b_plastic[idx] < 2
+    N_post = np.where(alive_post, m.bdiag[idx, 0], N_pre)
+    m.energy[3] -= float(np.sum(np.where(alive_post, 0.5 * (N_pre + N_post) * m.bL0[idx] * deps_ax, 0.0)))
+    if len(t_idx):
+        t_alive = m.b_plastic[t_idx] < 2
+        M2A_post = np.where(t_alive, m.bdiag[t_idx, 1], M2A_pre)
+        M2B_post = np.where(t_alive, m.bdiag[t_idx, 2], M2B_pre)
+        m.energy[3] -= float(np.sum(np.where(
+            t_alive,
+            0.5 * (M2A_pre + M2A_post) * dth_A + 0.5 * (M2B_pre + M2B_post) * dth_B,
+            0.0,
+        )))
+    return float(np.max(np.abs(deps_ax)))
+
+
+def run_fire_initiation(
+    run_id: str,
+    tower: int,
+    impact_level: str = "Baseline",
+    sfrm_mode: str = "stripped",
+    T_gas_peak: float = 1000.0,
+    creep_on: bool = True,
+    fy_mode: str = "measured",
+    core_intact: bool = False,
+    threads: int = 2,
+) -> dict:
+    """Run Part B Gate 2 coupled heating + thermal expansion + E(T)/Fy(T) + creep + collapse initiation."""
+    t_wall0 = time.perf_counter()
+    ta, settled_p, post_p = ensure_g2_checkpoints(tower, fy_mode=fy_mode, threads=threads)
+    m = ta.model
+    m.lib.set_threads(threads)
+    maps = json.loads((OUT_DIR / "impact_maps.json").read_text())
+
+    if impact_level == "None":
+        imap = copy.deepcopy(maps[f"WTC{tower}_Baseline"])
+        load_tower_checkpoint(ta, settled_p)
+    elif impact_level == "Baseline" and not core_intact:
+        imap = copy.deepcopy(maps[f"WTC{tower}_Baseline"])
+        load_tower_checkpoint(ta, post_p)
+        _rezero_orphan_gravity(ta)
+    else:
+        imap = copy.deepcopy(maps[f"WTC{tower}_{impact_level}"])
+        if core_intact:
+            imap["core_damage"] = {}
+        load_tower_checkpoint(ta, settled_p)
+        _run_ramp_from_settled(ta, imap, t_ramp_end=2.0)
+        # Re-baseline clock & settled-plus-impact energy for heating phase:
+        m.v.fill(0.0); m.w.fill(0.0)
+        ie0 = float(m.energy[0] + m.energy[1])
+        j0 = (ta.seat_joints.internal_work() if ta.seat_joints else 0.0) + (ta.splice_joints.internal_work() if ta.splice_joints else 0.0)
+        m.energy[:] = [ie0, 0.0, float(m.energy[2]), 0.0]
+        m.kinout[:] = [0.0, 0.0, ie0 + j0]
+        m.w_ext = ie0 + j0
+        m.ke0 = 0.0; m.t = 0.0; m.cycle = 0; m._prepared = False
+
+    # Baseline roofline & bowing monitoring nodes right before heating:
+    z110_0 = float(m.x[ta.fl110_nodes, 2].mean())
+    fl_fire_lo, fl_fire_hi = (94, 98) if tower == 1 else (78, 83)
+    bow_nodes = [
+        ta.col_nodes[(f"3{k:02d}", fl)]
+        for k in range(5, 56, 5) for fl in range(fl_fire_lo, fl_fire_hi + 1)
+    ]
+    bow_x0 = m.x[bow_nodes, 1].copy() if tower == 1 else m.x[bow_nodes, 0].copy()
+
+    fire_mid_pairs: list[tuple[int, int, int]] = []
+    for (fl, li), n_mid in getattr(ta, "truss_mid_nodes", {}).items():
+        if fl_fire_lo - 1 <= fl <= fl_fire_hi + 1:
+            eids_m = [e for arr in m.beam_parts.get("floor_trusses", []) for e in arr if m.bconn[e, 0] == n_mid or m.bconn[e, 1] == n_mid]
+            if len(eids_m) == 2 and m.bfac[eids_m[0]] > 0.5 and m.bfac[eids_m[1]] > 0.5:
+                n0 = int(m.bconn[eids_m[0], 0] if m.bconn[eids_m[0], 1] == n_mid else m.bconn[eids_m[0], 1])
+                n1 = int(m.bconn[eids_m[1], 0] if m.bconn[eids_m[1], 1] == n_mid else m.bconn[eids_m[1], 1])
+                fire_mid_pairs.append((n_mid, n0, n1))
+
+    sp0_f = int((ta.splice_joints.state == 2).sum()) if ta.splice_joints else 0
+    st0_f = int((ta.seat_joints.state == 2).sum()) if ta.seat_joints else 0
+    sfrm_counts = assign_fire_thermal_groups(ta, tower, imap, sfrm_mode=sfrm_mode)
+
+    t_end_min = 105.0 if tower == 1 else 60.0
+    n_macro = 45
+    t_heat_s = 4.5
+    dt_macro_s = t_heat_s / n_macro
+    dt_fire_sec = (t_end_min * 60.0) / n_macro
+    _t_min_arr, T_hist = build_thermal_histories(tower, t_end_min, T_gas_peak=T_gas_peak, n_points=n_macro + 1)
+
+    # Precompute element property vectors for fast creep updates:
+    sec_A = np.array([s.A for s in m.beam_sections], float)[m.bsec]
+    sec_Ix = np.array([s.Ix for s in m.beam_sections], float)[m.bsec]
+    sec_zmax = np.array([s.zmax for s in m.beam_sections], float)[m.bsec]
+    fy_rt = m.m_sy[m.bmat, 0, 0].astype(float)
+    active_mask = m.btg > 0
+    truss_mask = np.zeros(m.nb, dtype=bool)
+    for arr in m.beam_parts.get("floor_trusses", ()):
+        truss_mask[arr] = True
+
+    f1_hz = 0.090
+    m.damping = 2.0 * 0.025 * (2.0 * math.pi * f1_hz)
+    m._prepare()
+    m.Tprev[:] = 20.0
+    m.Tnow[:] = 20.0
+
+    rc = ta.roof_corner_nodes
+    max_err = 0.0
+    max_sag_in = 0.0
+    max_bow_in = 0.0
+    t_init_min = None
+    collapsed = False
+    trace: list[dict] = []
+
+    def _metrics(t_fire_m: float) -> tuple[float, float, float, float, float, float, float, int, int]:
+        nonlocal max_err, max_sag_in, max_bow_in, t_init_min, collapsed
+        z110 = float(m.x[ta.fl110_nodes, 2].mean())
+        drop_ft = (z110_0 - z110) / 12.0
+        vz = float(m.v[ta.fl110_nodes, 2].mean())
+        ke_ie = float(m.kinout[0] / max(m.energy[0], 1e-9))
+        err = float(m.energy_summary()["rel_error"])
+        max_err = max(max_err, err)
+
+        dx0 = m.x0[rc] - m.x0[rc].mean(axis=0)
+        dz = m.x[rc, 2] - m.x0[rc, 2]
+        sx = float((dx0[:, 0] * dz).sum() / max((dx0[:, 0] ** 2).sum(), 1.0))
+        sy = float((dx0[:, 1] * dz).sum() / max((dx0[:, 1] ** 2).sum(), 1.0))
+        te = math.degrees(math.atan(-sx))
+        ts = math.degrees(math.atan(+sy))
+
+        if tower == 1:
+            bow = float(np.max(m.x[bow_nodes, 1] - bow_x0))
+        else:
+            bow = float(np.max(bow_x0 - m.x[bow_nodes, 0]))
+        max_bow_in = max(max_bow_in, bow)
+
+        if fire_mid_pairs:
+            sag = max(0.5 * (float(m.x[n0, 2]) + float(m.x[n1, 2])) - float(m.x[nm, 2]) for nm, n0, n1 in fire_mid_pairs)
+            max_sag_in = max(max_sag_in, sag)
+
+        sp_f = int((ta.splice_joints.state == 2).sum()) if ta.splice_joints else 0
+        st_f = int((ta.seat_joints.state == 2).sum()) if ta.seat_joints else 0
+        if (drop_ft >= 12.0 and vz <= -24.0) or (max(abs(te), abs(ts)) >= 8.0 and drop_ft >= 6.0):
+            collapsed = True
+            if t_init_min is None:
+                t_init_min = round(float(t_fire_m), 2)
+        return drop_ft, vz, te, ts, ke_ie, err, bow, sp_f, st_f
+
+    steps_per_macro = max(1, int(round(dt_macro_s / m.dt)))
+    n_creep_sub = max(1, (steps_per_macro + 19) // 20)
+    dt_sub_fire = dt_fire_sec / n_creep_sub
+
+    for k in range(n_macro):
+        t0_m = m.t
+        t1_m = (k + 1) * dt_macro_s
+        T0, T1 = T_hist[k], T_hist[k + 1]
+        sub_c = 0
+        while m.t < t1_m - 1e-9:
+            u = min(1.0, max(0.0, (m.t + m.dt - t0_m) / max(dt_macro_s, 1e-9)))
+            T_cur = T0 + u * (T1 - T0)
+            m.Tnow[:] = T_cur[:len(m.Tnow)]
+            if creep_on and (sub_c % 20 == 0) and float(T_cur.max()) > 350.0:
+                t_fire_cur_s = (k + u) * dt_fire_sec
+                _apply_creep_substep(
+                    m, T_cur, t_fire_cur_s, dt_sub_fire,
+                    active_mask, truss_mask, sec_A, sec_Ix, sec_zmax, fy_rt,
+                )
+            else:
+                m.step(1.0)
+            m.Tprev[:] = m.Tnow
+            sub_c += 1
+        t_fire_m = (k + 1) * (t_end_min / n_macro)
+        drop_ft, vz, te, ts, ke_ie, err, bow, sp_f, st_f = _metrics(t_fire_m)
+        if drop_ft >= 2.0 or abs(vz) >= 12.0:
+            m.damping = 2.0 * 0.005 * (2.0 * math.pi * f1_hz)
+        if (k + 1) % 3 == 0 or collapsed:
+            trace.append(dict(
+                t_fire_min=round(t_fire_m, 2), drop_ft=round(drop_ft, 3), vz_ips=round(vz, 2),
+                tilt_e=round(te, 2), tilt_s=round(ts, 2), bow_in=round(bow, 2),
+                ke_ie_pct=round(100.0 * ke_ie, 3), err_pct=round(100.0 * err, 3),
+                sp_fail=sp_f, st_fail=st_f,
+            ))
+        if collapsed:
+            break
+
+    # Dynamic run-out if active descent was underway at end of heating without full 12-ft drop yet:
+    drop_ft, vz, te, ts, ke_ie, err, bow, sp_f, st_f = _metrics(t_end_min)
+    if not collapsed and (drop_ft >= 1.5 or abs(vz) >= 6.0 or ke_ie >= 0.02):
+        m.damping = 2.0 * 0.005 * (2.0 * math.pi * f1_hz)
+        t_ro_end = m.t + 2.5
+        while m.t < t_ro_end - 1e-9 and not collapsed:
+            t_next = min(t_ro_end, m.t + 0.25)
+            while m.t < t_next - 1e-9:
+                m.Tnow[:] = T_hist[-1, :len(m.Tnow)]
+                m.step(1.0)
+                m.Tprev[:] = m.Tnow
+            drop_ft, vz, te, ts, ke_ie, err, bow, sp_f, st_f = _metrics(t_end_min)
+            trace.append(dict(
+                t_fire_min=round(t_end_min, 2), t_runout_s=round(m.t - t_heat_s, 2),
+                drop_ft=round(drop_ft, 3), vz_ips=round(vz, 2),
+                tilt_e=round(te, 2), tilt_s=round(ts, 2), bow_in=round(bow, 2),
+                ke_ie_pct=round(100.0 * ke_ie, 3), err_pct=round(100.0 * err, 3),
+                sp_fail=sp_f, st_fail=st_f,
+            ))
+
+    if collapsed:
+        outcome = "INITIATED_COLLAPSE"
+    elif drop_ft < 10.0 and ke_ie < 0.02 and abs(vz) < 6.0 and st_f <= st0_f + 4 and sp_f <= sp0_f + 2:
+        outcome = "STANDS"
+    else:
+        outcome = "LOCAL_FAILURE_ARREST"
+
+    # Extract peak temperatures per component class across assigned thermal groups:
+    used_tg = set(np.unique(m.btg).tolist())
+    max_T_truss = max([float(T_hist[:, g].max()) for g in used_tg if g > 0 and (g - 1) % 8 in (0, 1)], default=20.0)
+    max_T_perim = max([float(T_hist[:, g].max()) for g in used_tg if g > 0 and (g - 1) % 8 in (2, 3)], default=20.0)
+    max_T_core = max([float(T_hist[:, g].max()) for g in used_tg if g > 0 and (g - 1) % 8 in (4, 5)], default=20.0)
+
+    res = dict(
+        run_id=run_id,
+        tower=tower,
+        impact_level=impact_level,
+        sfrm_mode=sfrm_mode,
+        T_gas_peak_c=T_gas_peak,
+        creep_on=creep_on,
+        fy_mode=fy_mode,
+        core_intact=core_intact,
+        outcome=outcome,
+        t_init_min=t_init_min,
+        drop_ft=round(drop_ft, 3),
+        vz_end_ips=round(vz, 2),
+        tilt_east_deg=round(te, 3),
+        tilt_south_deg=round(ts, 3),
+        max_truss_sag_in=round(max_sag_in, 2),
+        max_wall_bow_in=round(max_bow_in, 2),
+        max_T_truss_c=round(max_T_truss, 1),
+        max_T_perim_c=round(max_T_perim, 1),
+        max_T_core_c=round(max_T_core, 1),
+        seat_failures=st_f,
+        splice_failures=sp_f,
+        ke_over_ie_pct=round(100.0 * ke_ie, 3),
+        max_energy_err_pct=round(100.0 * max_err, 3),
+        wall_time_s=round(time.perf_counter() - t_wall0, 2),
+        sfrm_counts=sfrm_counts,
+        trace=trace,
+    )
+    runs_dir = OUT_DIR / "runs"
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    (runs_dir / f"{run_id}.json").write_text(json.dumps(res, indent=2) + "\n")
+    return res

@@ -1,0 +1,12 @@
+{
+  "gate3_passed": true,
+  "rms_insulated_pct": 0.0,
+  "rms_bare_pct": 0.001384,
+  "stripped_time_to_600C_min": 2.0,
+  "bs2_2p2in_temp_60min_c": 428.44,
+  "bs2_2p2in_travelling_max_c": 319.59,
+  "creep_350C": 0.0,
+  "creep_600C_15ksi_30min_pct": 16.0496,
+  "creep_600C_eq7_exact_pct": 16.0496,
+  "creep_err_pct": 0.0
+}

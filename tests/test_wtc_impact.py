@@ -155,3 +155,104 @@ def test_apply_diagonal_impact_map_selectivity_and_orphans() -> None:
     assert all(np.all(js.state == 0) for js in m2.joint_sets)
 
 
+def test_thermal_gate3_and_creep_law() -> None:
+    from wtc_impact.thermal_creep import build_thermal_histories, creep_strain_increment, verify_thermal_benchmark
+
+    res = verify_thermal_benchmark()
+    assert res["gate3_passed"], f"Gate 3 failed: {res}"
+    assert res["rms_insulated_pct"] < 1.0
+    assert res["rms_bare_pct"] < 1.0
+    assert res["creep_350C"] == 0.0
+    assert res["creep_err_pct"] < 2.0
+
+    t_arr, T_hist = build_thermal_histories(1, 105.0, T_gas_peak=1000.0, n_points=25)
+    assert T_hist.shape == (25, 33)
+    assert np.allclose(T_hist[:, 0], 20.0)
+    # Zone 2 (South) stripped floor truss (tg = 1 + 8*2 + 0 = 17) must exceed intact BS_II truss (18) by > 350 C:
+    assert T_hist[:, 17].max() > 800.0 and T_hist[:, 18].max() < 600.0
+    assert (T_hist[:, 17].max() - T_hist[:, 18].max()) > 350.0
+
+
+def test_midspan_trusses_mass_closure_and_btg_bounds() -> None:
+    from wtc_impact.initiation_model import (
+        apply_diagonal_impact_map,
+        assign_fire_thermal_groups,
+        build_initiation_tower,
+    )
+
+    m1 = simulate_tower_impact(1, "Baseline")
+    ta_no = build_initiation_tower(tower=1, n_sub=1, fl_range=(91, 101), breakable_band=(92, 100), midspan_trusses=False)
+    ta_ms = build_initiation_tower(tower=1, n_sub=1, fl_range=(91, 101), breakable_band=(92, 100), midspan_trusses=True)
+
+    # Exact 100% weight closure with composite midspan trusses:
+    w_no = float(ta_no.model.fpat[:, 2].sum())
+    w_ms = float(ta_ms.model.fpat[:, 2].sum())
+    assert abs(w_ms - w_no) / abs(w_no) < 1e-4
+    assert (ta_ms.model.added_mass / float(ta_ms.model.mass_phys.sum())) < 0.05
+    assert len(ta_ms.truss_mid_nodes) > 0
+
+    rem_arr, _ = apply_diagonal_impact_map(ta_ms, m1, include_heavy=True, bfac_target=1.0)
+    m = ta_ms.model
+    # Zero dangling removed truss half-spans or end nodes carrying gravity:
+    truss_eids = {int(e) for arr in m.beam_parts.get("floor_trusses", []) for e in arr}
+    rem_truss_nodes = {int(m.bconn[e, k]) for e in rem_arr if int(e) in truss_eids for k in (0, 1)}
+    assert not any(abs(m.fpat[n, 2]) > 1e-6 for n in rem_truss_nodes)
+
+    counts = assign_fire_thermal_groups(ta_ms, 1, m1, sfrm_mode="stripped")
+    assert 1 <= int(m.btg.max()) <= 32
+    assert counts["stripped_truss"] > 0 and counts["intact_truss"] > 0
+
+
+def test_substep_trapezoidal_creep_energy_balance() -> None:
+    from wtc_impact.initiation_model import _apply_creep_substep, assign_fire_thermal_groups, build_initiation_tower
+
+    m1 = simulate_tower_impact(1, "Baseline")
+    ta = build_initiation_tower(tower=1, n_sub=1, fl_range=(93, 96), breakable_band=(94, 95), midspan_trusses=True)
+    m = ta.model
+    assign_fire_thermal_groups(ta, 1, m1, sfrm_mode="all_bare")
+    # Settle gravity briefly, re-baseline energy ledger, then heat & creep over 0.2 s:
+    m.damping = 8.0
+    m.run(0.30, lam=lambda _t: 1.0)
+    ie0 = float(m.energy[0] + m.energy[1])
+    j0 = (ta.seat_joints.internal_work() if ta.seat_joints else 0.0) + (ta.splice_joints.internal_work() if ta.splice_joints else 0.0)
+    m.v.fill(0.0); m.w.fill(0.0)
+    m.energy[:] = [ie0, 0.0, float(m.energy[2]), 0.0]
+    m.kinout[:] = [0.0, 0.0, ie0 + j0]
+    m.w_ext = ie0 + j0
+    m.ke0 = 0.0; m.t = 0.0; m.cycle = 0
+    m._prepare()
+    m.damping = 2.0
+    m.Tprev[:] = 20.0
+    m.Tnow[:] = 20.0
+
+    sec_A = np.array([s.A for s in m.beam_sections], float)[m.bsec]
+    sec_Ix = np.array([s.Ix for s in m.beam_sections], float)[m.bsec]
+    sec_zmax = np.array([s.zmax for s in m.beam_sections], float)[m.bsec]
+    fy_rt = m.m_sy[m.bmat, 0, 0].astype(float)
+    active_mask = m.btg > 0
+    truss_mask = np.zeros(m.nb, dtype=bool)
+    for arr in m.beam_parts.get("floor_trusses", ()):
+        truss_mask[arr] = True
+
+    T_cur = np.full(33, 620.0, float)
+    T_cur[0] = 20.0
+    sub_c = 0
+    max_cr = 0.0
+    while m.t < 0.15:
+        u = min(1.0, m.t / 0.15)
+        T_step = 20.0 + u * (T_cur - 20.0)
+        m.Tnow[:] = T_step[:len(m.Tnow)]
+        if sub_c % 20 == 0 and float(T_step.max()) > 350.0:
+            max_cr = max(max_cr, _apply_creep_substep(
+                m, T_step, 1800.0, 60.0, active_mask, truss_mask, sec_A, sec_Ix, sec_zmax, fy_rt,
+            ))
+        else:
+            m.step(1.0)
+        m.Tprev[:] = m.Tnow
+        sub_c += 1
+
+    assert max_cr > 0.0
+    assert float(m.energy_summary()["rel_error"]) < 0.01
+
+
+

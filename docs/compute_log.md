@@ -246,3 +246,10 @@ sleeps as well (the half-rate runs took 3.7 to 4.7 h). No result depends on wall
     tables, and Three.js r147 3D collapse/tilt/shedding viewer + SVG scrubber into `reports/forensic/index.html` while keeping
     all WTC 7 content untouched.
 - **Verification:** `60 passed` in `pytest -q tests`; pre-registration SHA-256 hashes unchanged; all JS/HTML scripts syntax-checked cleanly.
+
+### 2026-12-03 (late): NIST Structural Spec Audit & `20 °C` Collapse Root-Cause Diagnosis
+
+- **Audit (`docs/wtc12_sources/nist_spec_audit.md`):** Archived exact line-cited findings from `sources/text/ncstar1*.txt` and a `0.50 s` dynamic replay of `W1_P6_T20C` and `W2_P6_T20C`:
+  - Pre-impact static DCRs in both towers were low (`22.8 %–25.9 %` perimeter, `25.8 %–29.2 %` core), ruling out insufficient column sizing or excess gravity weight.
+  - Both `20 °C` runs failed via perimeter zippering at the edge of the opening at `t = 0.15 s` (`Col 110/152 @ Fl 97` on WTC 1; `Col 406/441 @ Fl 83` on WTC 2) due to three compounded factors: applying NIST's summary hole as a flat `4–6` storey rectangle rather than the real banked diagonal wing gash, a `0.05 s` shock removal (`~2×` DLF vs. real `0.6–0.7 s` impact / NIST static step), and Wierzbicki–Abramowicz thin-walled plate-folding softening (omitted by NIST in `NCSTAR 1-6C`).
+  - Documented verified NIST spec contradictions/errata/overrides (`NCSTAR 1` `35+2` vs `1-6v2` `"41 (112..151)"`, `1-6v1` Finding 29 `"WTC 1"` typo, `1-2A §2.5.5` drawing errors, `1-3A/D` grade/yield scatter, `1-6v2` artificial WTC 1 Hat Truss strengthening, WTC 2 elastic super-element, zero spandrel/floor CTE, and WTC 7 `NCSTAR 1-9` errata).

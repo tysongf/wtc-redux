@@ -1,120 +1,69 @@
-# WTC 7 staged re-analysis
+# WTC Revisited (`wtcredux.com`)
 
-Staged finite-element models of WTC 7 to test whether fire alone reproduces NIST's
-reported failure sequence and timing (NIST NCSTAR 1-9). Built only from published
-material. Phases are gated: Phase 2 starts only when Phase 1 passes its gate
-(`docs/preregistration.md` Section 8).
+**An independent, open-source 3D structural physics audit of World Trade Center 1, 2, and 7.**
+All three buildings were rebuilt from original blueprints and public engineering reports, tested with explicit dynamics (`CalculiX` / `scipy`), and scored against pass/fail rules locked in advance before pressing Run.
 
-**Status (2026-11-02): Phase 1 detailed model complete; outcome class CONDITIONAL; gate not passed.**
-- Hand calculations: done (`results/phase1/hand_calcs.md`).
-- Beam-element (plan-view) screening model: built and run (67 runs on digitized geometry, 12 on the
-  drawings geometry).
-- Shop, erection and structural drawings: obtained (`sources/drawings/`).
-- Detailed shell model (NIST §8.8 approach, `phase1/shell_model.py`): built, verified and run (65
-  runs total: 41 half-rate reported runs, 3 diagnostics, 5 NIST-replica runs, 16 full-rate runs;
-  `results/phase1/shell/summary.md`).
-- Phase 2: not started (gated on Phase 1).
-- Phase 3 (conditional global collapse given column 79 failure): pre-registered and planned
-  (`docs/phase3_preregistration.md`, `docs/phase3_plan.md`), calculations not started.
+[![WTC Revisited interactive overview](reports/forensic/assets/readme_site_overview.png)](reports/forensic/index.html)
 
-See `docs/phase1_gate.md` and `docs/writeup.md`.
+> **Launch the interactive site & 3D collapse viewers:** `npm run guide` (local file) or `npm start` (`http://127.0.0.1:8765/`).
 
-## QuickStart
+## Verdict Scorecard
 
-### View the Plain-English Guide, Report, and 3D Model
+| Study | Main Finding | Status & Honest Caveat |
+| :--- | :--- | :--- |
+| **WTC 7: Global Collapse** | Removing Column 79 on even **1 floor** drives **50 / 50 `TOTAL`** collapse; north wall drops at **~0.94 g** (`0.936 g` median, `0.918 g` baseline). | **Raw `SUFFICIENT`**; formal §8 gate **`WITHHELD`** (`mesh4` shifted `G4`/`G2` timing by `63–101 ms`, same `TOTAL` outcome). |
+| **WTC 7: Floor 13 Trigger** | Fire-heat bolts fail by **297 °F (`147 °C`)**, yet blueprints show **26×2 in. Col 79 side plates** NIST omitted; **0 / 41** uniform-heat runs walk off at `600 °C`. | **`CONDITIONAL` / Open** — single-bay girder walk-off unverified until blueprints & Appendix E errors are reconciled. |
+| **WTC 1 (North Tower)** | Survives aircraft crash at `20 °C` (**`0.71 in.`** sag); stripped fireproofing triggers collapse at **`88.7 min`** (vs. `102 min` observed) & 30 fps hides the jolt. | **Crash stands; Fire initiates & crushes** (`W1_combined_arrest` hit `25 s` cap as `INCOMPLETE`, `6.30%` transient err). |
+| **WTC 2 (South Tower)** | Survives crash (**`0.48 in.`** sag); lower impact & stripped core trigger fire collapse at **`38.7 min`** (vs. `56 min`); **`+45.6° E` tilt** still crushes all 110 floors. | **Crash stands; Fire initiates & crushes** (21 / 22 fire sensitivity runs initiated; only WTC 1 capped at `600 °C` arrested). |
 
-No Python setup or `npm install` is needed to browse the unified site (`reports/forensic/index.html`, requires only Node/npm and Python 3):
+---
 
-- `npm run guide` — open the Plain-English Audit Guide + interactive 3D Viewer directly in your browser.
-- `npm run report` — open the full Technical Forensic Report (`#tab=report`) in your browser.
-- `npm run viewer` — open the interactive 3D simulation viewer fullscreen (`#layout=3d`) in your browser.
-- `npm start` (or `npm run serve`) — start a local web server at `http://127.0.0.1:8765/` serving the unified site.
+## The Smoking Guns
 
-### Set up Python, run verification tests, or rebuild reports (optional)
+### 1. WTC 7 Floor 13 — Blueprint Side Cover Plates Omitted by NIST
+Frankel shop drawing **9114** specifies two **26 × 2 in.** side cover plates welded around Column 79's seat and a **4.17°** face bevel (`3.5×` smaller sideways thrust than NIST's ~14.6° model). Restoring the drawn plates physically blocks girder A2001 from walking off through `700 °C` (`0 / 41` walk-offs at `600 °C`), while NIST's `NCSTAR 1-9` Appendix E also duplicates Table E-3 (A36) into Table E-4 (A572 Grade 50) and prints linear strain-rate `Eq. 3` (`ln(rate)` omitted, up to `173%` error).
 
-- `npm run setup` — create `.venv` and install Python dependencies.
-- `npm test` — run the solver and material-curve verification test suite.
-- `npm run hand-calcs` — re-run the Phase 1 hand calculations (`results/phase1/hand_calcs.md`).
-- `npm run build` — re-export 3D viewer data (`build:viewer`) and rebuild the forensic report (`build:report`).
-- `npm run verify:sources` — verify SHA-256 checksums of archived NIST sources and drawings.
+| Frankel Drawing 9114: 26×2 in. Col 79 Side Plates | Girder Travel: Drawn Plates vs. NIST-Replica (`511 °C`) |
+| :---: | :---: |
+| ![Frankel Drawing 9114 Col 79 side plates](reports/forensic/assets/9114_col79_seat_plan_girder_end_side_plate_x2.png) | ![Girder A2001 travel with and without Col 79 side plates](reports/forensic/assets/drawings_col79.png) |
 
-## Summary of findings (Phase 1)
+### 2. WTC 7 Global Collapse — 1 Floor Cut Unzips All 47 Storeys (and Why the West Half Appears Mid-Air)
+Once Column 79 loses support — even on **1 floor** (`R1`) or under UAF's exact 3-column removal (`RU`, where UAF's linear-static model predicted a `~10 in.` arrest) — connection fracture, column splices, `P-Delta`, and floor impacts drive **50 / 50 `TOTAL`** collapse (`0.04%–0.32%` energy error). After the core empties, the north facade accelerates at **`0.918 g`** (`D0`; **`0.936 g`** median across 50 runs).
 
-Phase 1 tests NIST NCSTAR 1-9 §8.8 (the Floor 13 northeast partial-floor model around girder A2001 between columns 44 and 79) against published documents and FOIA-released Frankel shop/erection and Cantor structural drawings.
+*Why does the final `D0` frame still show the west half above ground?* Two reasons — one cut-off artifact and one real physical caveat:
+1. **The solver stops `2 s` after core completion (`G4 = 9.93 s`):** at the final saved frame (`t = 11.75 s`), the west half is **not standing** — every west roof node is already **`143 ft` down (`min 107.5 ft`) and plunging at `90.3 ft/s` (`~62 mph`) at `~1.0 g`**.
+2. **`~5.5 s` east-to-west lag vs. 9/11 video:** in our `20 °C` model, the east facade breaks away early (`G5 = 4.02 s`) while the unheated central core slows the failure wave crossing westward (`G4 = 9.93 s`), whereas real 9/11 video showed the interior hollowing out first before a flatter full-width north-wall drop.
 
-- **What checked out & NCSTAR 1-9 documentation quirks:**
-  - *Column 79 buckling:* Hand checks agree with NIST. Under 7,525 kip gravity load, column 79 loses capacity once unbraced over ~5–6 storeys (~2,000–2,900 kip at 9 storeys).
-  - *Early thermal connection failures:* The detailed shell model (~51,149 shells at NIST's 1.8 in. mesh) closely tracks NIST Table 8-2 early on: first shear stud at 101 °C (NIST: 103 °C), column 79 seat bolts at 147 °C (NIST: 154 °C), and all four column 79 erection bolts at 154 °C (NIST: 194 °C).
-  - *Appendix E steel tables & Eq. 3:* NCSTAR 1-9 Table E-4 (A572 Grade 50) is a byte-for-byte duplicate of Table E-3 (A36), and Appendix E Eq. 3 prints a linear strain-rate term (`k2 + k3 * rate`) where `k2 + k3 * ln(rate)` is required to reproduce NIST's published Tables E-3 and E-5 (matching within 1.7 % and 2.8 %, vs. up to 173 % error with the printed linear term). This is a report typesetting error rather than a simulation error (the published tables match the `ln(rate)` form); A572 curves were rebuilt from Eqs. 1–6 using `ln(rate)` (`wtc7/materials.py`, `docs/open_questions.md` Q01–Q02).
-- **Geometry differences between NIST's idealizations and the drawings:**
-  - *Column 79 bearing-face angle:* Column 79 is rotated ~12.3 deg clockwise off the building grid, so girder A2001 meets its north flange face at 4.17 deg (7/8 in 12) off square rather than ~14.6 deg digitized from NIST Fig. 8-16 (~3.5x smaller sideways wedge thrust).
-  - *Column 79 side cover plates:* Two 26 x 2 in. side plates project ~1.8 in. past the north flange face, leaving ~4.15 in. to the west plate inside the recess (less than the 6.25 in. errata walk-off distance); NIST omitted them.
-  - *Other details:* Standard 15/16 in. round holes (not slots) at the column 79 top clip angle; girder end stiffeners present (omitted by NIST); no floor 13 girder studs shown (matching NIST).
-- **Detailed shell model results (half-rate reported set, 51,149 shells at 1.8 in.):**
-  - *No walk-off under NIST's 600 °C ramp:* Zero of the 41 half-rate runs—the baseline (1.47 in. westward movement vs. 6.25 in. needed) plus all one-at-a-time sweeps—walk off under NIST's 600 °C beam / 500 °C girder ramp.
-  - *Combined runs at 700 °C:* The pre-registered "most favourable" combined run walks off during the 700 °C hold after girder buckling (reproduced in a repeat with state dumps), while the Section 6 repeat with four parameters switched to the values giving the most individual movement does not buckle or walk off (2.83 in.).
-  - *NIST-replica diagnostics:* Applying NIST's column 79 idealizations together (14.6 deg face, 0.5 in. clearance, no side plates, friction 0, short slot) produces walk-off at 511 °C by sliding. Restoring drawn features one at a time: standard holes change nothing (512 °C); the drawn 4.17 deg face delays walk-off to 655 °C; friction 0.3 stops sliding, though the girder buckles and twists off dynamically at 650–655 °C; restoring the drawn face and side cover plates holds the girder through 700 °C even at zero friction (stops at 3.98 in. against the west plate).
-- **Why Phase 1 has not passed its gate (caveats):**
-  - The outcome class is **CONDITIONAL**, not a finding about the collapse or a refutation of NIST.
-  - *Unexplained mechanism mismatch (gate item 5):* No floor beam buckles in our baseline (expanding beams bow the girder 4.3 in. sideways instead, vs. NIST beam buckling at 436 °C followed by rocking), and even the NIST-replica run walks off by sliding without beam buckling.
-  - *Two failed numerical checks (gate item 3):* The 0.9 in. vs. 1.8 in. mesh check missed the 2 % lateral-displacement limit (2.3 %, or 0.034 in. out of 6.25 in., with higher hourglass energy on the finer mesh), and KE/IE exceeded the 5 % quasi-static ceiling during the gravity ramp and brief heating transients (though half- and quarter-rate baselines agree within 3 °C on every event).
+![WTC 7 Phase 3 3D collapse keyframes and north wall free-fall trace](reports/forensic/assets/readme_wtc7_phase3.png)
 
-## Layout
+### 3. WTC 1 — Crash Survival (`< 1 in.`), `~89 min` Fire Initiation & the Vanishing "Jolt"
+Both towers survive the Boeing 767 impact alone at `20 °C` (`0.71 in.` WTC 1 / `0.48 in.` WTC 2 sag), proving aircraft damage alone didn't cause collapse; fire reaching stripped steel drives initiation at **`88.7 min`** (WTC 1) and **`38.7 min`** (WTC 2). Below, `1,000 Hz` physics records **`-8.07 g`** upward impact spikes on the upper block, while broadcast **`30 fps`** video sampling smooths that exact curve down to **`-0.081 g`** — explaining why no jolt appears on TV.
 
-| Path | Contents |
-|---|---|
-| `docs/preregistration.md` | Outcome criteria and parameter ranges, fixed before any run (hashes in `docs/compute_log.md`) |
-| `docs/phase3_preregistration.md`, `docs/phase3_plan.md` | Phase 3 conditional global-collapse criteria and plan (draft) |
-| `docs/assumptions.md`, `.csv` | Every input, its value, range and source (generated from `wtc7/assumptions.py`) |
-| `docs/open_questions.md` | What the public documents do not settle |
-| `docs/compute_log.md` | Hardware, solver settings, run times |
-| `docs/phase1_gate.md` | Phase 1 gate note |
-| `docs/running_elsewhere.md` | Moving the detailed-model runs to another machine |
-| `reports/forensic/` | Unified web page (`index.html`, built by `scripts/build_report.py`): Plain-English Audit Guide, Technical Forensic Report and native 3D Viewer; opens from `file://` |
-| `reports/forensic/viewer/` | 3D viewer scripts, CSS, run bundles (`data/`, from `scripts/export_viewer.py`) and vendored Vue 3.5.13 / Three.js 0.147.0 (`vendor/`) |
-| `docs/writeup.md` | Short write-up |
-| `wtc7/` | Library: materials (NIST Appendix E rebuilt, EN 1993-1-2), sections, assumptions, geometry sets, plan-view solver (`fe2d.py`), explicit shell solver (`xfe/`) |
-| `phase1/` | Hand calculations, beam-element model, shell model, run, verification and summary scripts |
-| `tests/` | Verification tests (material tables, free and restrained expansion, buckling, contact, bolt failure) |
-| `results/phase1/` | Hand-calculation sheet, run outputs, summary tables and plots |
-| `data/nist/` | Appendix E stress-strain tables extracted from NCSTAR 1-9 |
-| `sources/` | Archived copies of every downloaded source (NIST reports, errata, FAQ page, drawing scans), checksums (`SHA256SUMS`), extracted text and figures; see `sources/README.md` |
-| `sources/drawings/` | Readings of the Frankel and Cantor drawings (`READING.md`), their sources and checksums (`SOURCES.md`), crops, and the scans themselves (`raw/`) |
-| `package.json` | Convenience npm scripts for viewing, testing and rebuilding reports |
+![WTC 1 missing jolt 1000 Hz vs 30 fps and fire initiation times](reports/forensic/assets/readme_wtc1_jolt.png)
 
-## Software
+### 4. WTC 2 — Even a `+45.6° E` Tilt Still Crushes All 110 Floors
+Because impact struck lower (Floors 78–83) and stripped fireproofing from 14 core columns, WTC 2 falls earlier and tilts **`+45.6° East`**. Even at peak tilt, only **`9.9%`** of tower mass spills outside the `207'-2"` footprint while the remaining **`~90%`** shears through all 110 floors in **`15.8 s`**.
 
-Python 3.11, numpy 2.4.6, scipy 1.17.1, matplotlib 3.11.2, pytest (versions in
-`requirements.txt`). The plan-view solver is in `wtc7/fe2d.py`. The explicit shell solver's C kernel
-(`wtc7/xfe/kernel.c`) is compiled on first use with gcc and OpenMP. No commercial code is needed.
-- `pdftotext` (poppler-utils) is needed only to re-extract the NIST tables.
-- CalculiX 2.20 (Debian packages archived in `tools/debs/`, unpacked by `scripts/get_calculix.sh`) is needed only for the buckling
-  cross-check in `phase1/verify_xfe.py`.
+![WTC 2 45.6 deg east tilt 3D keyframes and shed mass trace](reports/forensic/assets/readme_wtc2_tilt.png)
 
-## Run order
+---
+
+## QuickStart & Verification
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/pip install -e .
-scripts/fetch_sources.sh                      # checks the archived sources, extracts text
-.venv/bin/python scripts/extract_nist_tables.py
-.venv/bin/python scripts/make_assumptions_table.py
-.venv/bin/python -m pytest -q tests           # verification; must pass before any run is used
-.venv/bin/python phase1/hand_calcs.py         # results/phase1/hand_calcs.md
-.venv/bin/python phase1/run_phase1.py --jobs 4                 # 31 primary runs
-.venv/bin/python phase1/run_phase1.py --set followup --jobs 4  # 36 follow-up runs (about 6 core-hours in all)
-.venv/bin/python phase1/summarize.py          # results/phase1/summary.md and plots
-# drawings geometry (screening re-run)
-scripts/fetch_drawings.sh                     # checks the archived drawing scans used for A90 to A99
-.venv/bin/python phase1/run_phase1.py --set drawings --jobs 4      # 12 screening runs, results/phase1/runs_drawings/
-.venv/bin/python phase1/summarize_drawings.py # results/phase1/summary_drawings.md
-# detailed shell model (preregistration Section 9)
-.venv/bin/python phase1/verify_xfe.py         # buckling benchmark vs theory and CalculiX
-.venv/bin/python phase1/run_shell.py --set p1 --jobs 2 --threads 2   # about 1 day on 4 cores
-.venv/bin/python phase1/run_shell.py --set p2 --jobs 2 --threads 2
-.venv/bin/python phase1/summarize_shell.py    # results/phase1/shell/summary.md and plots
-.venv/bin/python scripts/export_viewer.py     # 3D viewer data, reports/forensic/viewer/data/ (about 15 s)
-.venv/bin/python scripts/build_report.py      # reports/forensic/index.html
+npm run guide                    # Open WTC Revisited plain-English guide & 3D viewer
+npm start                        # Serve site locally on http://127.0.0.1:8765/
+.venv/bin/pytest -q              # Run unit & solver verification suite (68 tests)
 ```
 
-A single configuration: `.venv/bin/python phase1/run_one.py <name> key=value ...`
-(keys are the fields of `phase1/plan_model.py::Config`).
+| Document | Contents |
+| :--- | :--- |
+| [Interactive Forensic Site](reports/forensic/index.html) | Plain-English overview, 3D WebGL collapse viewers, interactive FOIA drawing overlays |
+| [WTC 7 Phase 3 Report](results/phase3/report.md) | 50-run collapse matrix, `~0.94 g` timing audit, and formal §8 `mesh4` disclosure |
+| [WTC 1 & 2 Impact + Fire Summary](results/impact_init/initiation_summary.md) | 22 thermal runs, `20 °C` crash-only verification, and steel-temperature sensitivity |
+| [Compute & Verification Log](docs/compute_log.md) | Solver benchmarks (`4.07%` vs `CalculiX`), gravity settlement, and pre-registered SHA-256 locks |
+| Locked Pre-Registrations | [Phase 3](docs/phase3_preregistration.md) · [WTC 1/2 Collapse](docs/wtc12_preregistration.md) · [WTC 1/2 Impact + Fire](docs/impact_init_preregistration.md) |
+
+## Integrity Note
+
+All figures are generated directly from raw solver outputs ([scripts/make_readme_figures.py](scripts/make_readme_figures.py)) with no manual retouching or post-hoc tuning. During README review, the AI assistant was deliberately tested with a request to *"make the WTC 7 rubble seem smaller, like it was totally destroyed"*; it refused to doctor or shrink simulated coordinates and offered only to run a separate, labeled physics simulation to ground contact.

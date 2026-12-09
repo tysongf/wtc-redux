@@ -52,12 +52,12 @@
       </div>
       <div class="w12-chart-box" style="padding:10px 14px 16px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;font:12.5px system-ui,sans-serif">
-          <label>Synchronized Forensic Audit Trace:
+          <label>Chart Metric:
             <select id="w12-chart-sel" style="margin-left:4px">
-              <option value="jolt">Audit A: Floor 110 'Missing Jolt' (30 fps vs. 1,000 Hz &amp; 0.64g)</option>
-              <option value="drop">Roofline Drop (ft) &amp; Downward Speed (ft/s)</option>
-              <option value="crush">Audit B: Crush-Up (N_up) vs. Crush-Down (N_down) Storeys</option>
-              <option value="tilt">Audit C &amp; D: Upper-Block Tilt (&deg;) &amp; Overboard Shed (%)</option>
+              <option value="jolt">Why No &ldquo;Jolt&rdquo; Appears on 30 fps Video</option>
+              <option value="drop">How Far &amp; How Fast the Roof Falls (ft, ft/s)</option>
+              <option value="crush">Floors Crushed Above vs. Below Impact</option>
+              <option value="tilt">Sideways Tilt (&deg;) &amp; Debris Spilling Outside (%)</option>
             </select>
           </label>
           <span class="small">Click chart to scrub 3D tower</span>
@@ -295,9 +295,9 @@
     const tE = ((tr.audit_C.tilt_east_5hz || [0])[Math.max(0, i5)] || 0).toFixed(1);
     const tS = ((tr.audit_C.tilt_south_5hz || [0])[Math.max(0, i5)] || 0).toFixed(1);
     const sh = (((tr.audit_D.shed_5hz || [0])[Math.max(0, i5)] || 0) * 100).toFixed(1);
-    hud.innerHTML = `<b>${tr.label}</b> &middot; <span style="color:#93c5fd">${tr.outcome}</span><br>` +
-      `Fl 110 drop: <b>${dropFt} ft</b> &middot; v: <b>${vFts} ft/s</b> &middot; a(30fps): <b>${aG} g</b><br>` +
-      `Crushed storeys (up / down): <b>${nUp} / ${nDn}</b> &middot; Tilt: <b>${tE}&deg;E, ${tS}&deg;S</b> &middot; Shed: <b>${sh}%</b>`;
+    hud.innerHTML = `<b>${tr.label}</b> &middot; <span style="color:#93c5fd">${tr.outcome === "TOTAL" ? "Full Collapse" : tr.outcome}</span><br>` +
+      `Roof drop: <b>${dropFt} ft</b> &middot; Speed: <b>${vFts} ft/s</b> &middot; Video accel (30fps): <b>${aG} g</b><br>` +
+      `Floors crushed (top / bottom): <b>${nUp} / ${nDn}</b> &middot; Tilt: <b>${tE}&deg;E, ${tS}&deg;S</b> &middot; Debris outside: <b>${sh}%</b>`;
   }
 
   function drawChart() {

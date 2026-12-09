@@ -133,8 +133,10 @@ def main():
     grav = b.settle_gravity()
     t_settle_wall = time.perf_counter() - t1
     es = m.energy_summary()
+    settled_retired = int((m.b_plastic == 2).sum())
 
     intact_summary = dict(
+        settled_retired_beams=settled_retired,
         interior_total=len(b.interior_joints.state),
         interior_sheared=int((b.interior_joints.state == 1).sum()),
         interior_detached=int((b.interior_joints.state == 2).sum()),
@@ -146,9 +148,51 @@ def main():
         slab_detached=int((b.slab_ties.state == 2).sum()),
     )
 
-    T_v1 = measure_vertical_period_from_settled(b)
-    T_1_ew, T_1_ns = measure_linear_sway_periods()
-    t_r = round(0.1 * T_v1, 5)
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmpd:
+        ckpt_tmp = Path(tmpd) / "settled_verify.npz"
+        b.save_settled_checkpoint(ckpt_tmp)
+
+        T_v1 = measure_vertical_period_from_settled(b)
+        T_1_ew, T_1_ns = measure_linear_sway_periods()
+        t_r = round(0.1 * T_v1, 5)
+
+        # 3.0-second untriggered gravity hold check from settled state
+        b.load_settled_checkpoint(ckpt_tmp)
+        m = b.model
+        t0_hold = float(m.t)
+        roof_ids = np.array(list(b.roof_col_nodes.values()), dtype=np.int32)
+        T_hold = b.temperatures(t0_hold)
+        m.Tprev[:] = T_hold
+        max_drop_in = 0.0
+        max_hold_err = float(m.energy_summary()["rel_error"])
+        next_s = 0.05
+        while float(m.t - t0_hold) < 3.0 - 0.5 * m.dt:
+            m.Tnow[:] = T_hold
+            m.step(1.0)
+            m.Tprev[:] = m.Tnow
+            tr = float(m.t - t0_hold)
+            if tr >= next_s - 1e-9:
+                drop_now = float(np.max(b.settled_z[roof_ids] - m.x[roof_ids, 2]))
+                max_drop_in = max(max_drop_in, drop_now)
+                max_hold_err = max(max_hold_err, float(m.energy_summary()["rel_error"]))
+                next_s += 0.05
+
+        hold_ret = int((m.b_plastic == 2).sum())
+        hold_det = sum(int((js.state == 2).sum()) for js in (b.interior_joints, b.spandrel_joints, b.splice_joints, b.slab_ties))
+        hold_brk = sum(int((js.state >= 1).sum()) for js in (b.interior_joints, b.spandrel_joints, b.splice_joints, b.slab_ties))
+        hold_pass = (
+            hold_ret == 0 and hold_det == 0 and max_drop_in < 0.50 and max_hold_err < 0.01
+        )
+        untriggered_hold = dict(
+            duration_s=3.0,
+            untriggered_retired_beams=hold_ret,
+            untriggered_detached_joints=hold_det,
+            untriggered_broken_joints=hold_brk,
+            untriggered_max_roof_drop_in=round(max_drop_in, 4),
+            untriggered_max_energy_rel_err=round(max_hold_err, 5),
+            status="PASS" if hold_pass else "FAIL",
+        )
 
     nist_cols = {
         "79": 7525.0, "80": 5478.0, "81": 4945.0,
@@ -181,6 +225,7 @@ def main():
         total_fl8_diff_pct=tot_diff_pct,
         column_loads_fl8=col_comp,
         joint_status_at_settle=intact_summary,
+        untriggered_hold=untriggered_hold,
         T_1_ew_sway_s=round(T_1_ew, 3),
         T_1_ns_sway_s=round(T_1_ns, 3),
         f_1_ew_hz=round(1.0 / T_1_ew, 3),
@@ -204,7 +249,8 @@ def main():
         f"| Settled `KE / IE` at `t = {grav['t_settled']:.2f} s` | `{100*grav['ke_over_ie']:.3f} %` | `< 1.0 %` | {'PASS' if grav['ke_over_ie'] < 0.01 else 'FAIL'} |",
         f"| Max roof vertical speed `|v_z|` at trigger onset | `{grav['max_roof_vz_in_s']:.4f} in./s` | `< 0.10 in./s` | {'PASS' if grav['max_roof_vz_in_s'] < 0.1 else 'FAIL'} |",
         f"| Settled mechanical energy balance error | `{100*es['rel_error']:.3f} %` | `< 5.0 %` | {'PASS' if es['rel_error'] < 0.05 else 'FAIL'} |",
-        f"| Detached joints during static service gravity | `{intact_summary['interior_detached']}` interior, `{intact_summary['spandrel_detached']}` spandrel, `{intact_summary['splice_detached']}` splice, `{intact_summary['slab_detached']}` slab | `0` premature collapses under `1.0x` service load | PASS |",
+        f"| Retired beams / Detached joints at settle | `{settled_retired}` beams; `{intact_summary['interior_detached']}` interior, `{intact_summary['spandrel_detached']}` spandrel, `{intact_summary['splice_detached']}` splice, `{intact_summary['slab_detached']}` slab | `0` premature failures under `1.0x` service load | {'PASS' if settled_retired == 0 and intact_summary['interior_detached'] + intact_summary['spandrel_detached'] + intact_summary['splice_detached'] + intact_summary['slab_detached'] == 0 else 'FAIL'} |",
+        f"| 3.0 s untriggered hold | `{hold_ret}` retired, `{hold_det}` detached (`{hold_brk}` broken), max drop `{max_drop_in:.4f} in.`, max err `{100*max_hold_err:.3f} %` | `0` retired, `0` detached, drop `< 0.50 in.`, err `< 1.0 %` | {untriggered_hold['status']} |",
         "",
         "## 2. Floor 8 gravity load comparison (`NCSTAR 1-9 Fig. 11-21` & §11.3.1)",
         "",

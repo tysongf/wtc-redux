@@ -17,3 +17,5 @@ sources/nist/ncstar1-3a.pdf
 sources/nist/ncstar1-6*.pdf
 results/wtc12/*_settled.npz
 results/impact_init/*.npz
+results/phase3/*.npz
+results/phase3/frames/

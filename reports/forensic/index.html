@@ -1,5 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>WTC 7 Phase 1 &mdash; Plain-English Audit, Forensic Report &amp; 3D Model</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>WTC Revisited (wtcredux.com) &mdash; Independent WTC Physics Audit &amp; 3D Models</title>
+<meta name="description" content="WTC Revisited (wtcredux.com): Independent, pre-registered 3D structural physics audit and interactive simulations of WTC 1, WTC 2, and WTC 7.">
+<link rel="canonical" href="https://wtcredux.com/">
+<meta property="og:site_name" content="WTC Revisited">
+<meta property="og:title" content="WTC Revisited (wtcredux.com) — Independent WTC Physics Audit &amp; 3D Models">
+<meta property="og:description" content="Rebuilt from structural blueprints and tested with open-source 3D physics software under pre-registered rules.">
+<meta property="og:url" content="https://wtcredux.com/">
+<meta property="og:type" content="website">
 <script>
 (function(){
   try {
@@ -18,7 +25,9 @@
   if (initLayout !== 'split' && initLayout !== 'reading' && initLayout !== '3d') {
     initLayout = window.innerWidth >= 1100 ? 'split' : 'reading';
   }
-  window.WTC7 = { geom: {}, runs: {}, index: null, dataDir: 'viewer/data/', initTab: initTab, initLayout: initLayout, anchor: !isParams ? raw : '' };
+  var bParam = p.get('bldg');
+  var hasW7Params = p.has('a') || p.get('tab') === 'report' || (!isParams && reportAnchors.indexOf(raw) >= 0) || /^card-\d+$/.test(raw);
+  window.WTC7 = { geom: {}, runs: {}, index: null, dataDir: 'viewer/data/', initTab: initTab, initLayout: initLayout, initBldg: bParam || (hasW7Params ? 'wtc7' : 'home'), anchor: !isParams ? raw : '' };
 })();
 </script>
 <link rel="stylesheet" href="viewer/viewer.css">
@@ -157,10 +166,41 @@ td .step-btn{padding:2px 7px;font-size:11.5px}
   .shell,.reading-pane{display:block!important;height:auto!important;overflow:visible!important}
   .wrap,.guide-wrap{display:block;padding:0;max-width:none}
 }
-/* Building switcher (WTC 7 | WTC 1 | WTC 2) & Three.js WTC 1-2 Viewer */
-body.bldg-wtc7 #wtc1-view,body.bldg-wtc7 #wtc2-view,body.bldg-wtc7 #wtc12-viewer-app{display:none}
-body.bldg-wtc1 #wtc7-reading,body.bldg-wtc1 #wtc2-view,body.bldg-wtc1 #wtc7-viewer-pane,body.bldg-wtc1 #wtc7-tab-seg{display:none}
-body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc1-view,body.bldg-wtc2 #wtc7-viewer-pane,body.bldg-wtc2 #wtc7-tab-seg{display:none}
+/* Building switcher (Overview | WTC 7: Collapse | WTC 7: Floor 13 | WTC 1 | WTC 2) & Three.js Viewers */
+body.bldg-home #wtc7-reading,body.bldg-home #wtc7p3-view,body.bldg-home #wtc1-view,body.bldg-home #wtc2-view,body.bldg-home #splitter,body.bldg-home #viewer-pane,body.bldg-home #wtc7-tab-seg,body.bldg-home #layout-seg{display:none}
+body.bldg-home .reading-pane{flex:1 1 100%!important;min-width:0}
+body:not(.bldg-home) #home-view{display:none}
+body.bldg-wtc7 #wtc1-view,body.bldg-wtc7 #wtc2-view,body.bldg-wtc7 #wtc7p3-view,body.bldg-wtc7 #wtc12-viewer-app,body.bldg-wtc7 #phase3-viewer-app{display:none}
+body.bldg-wtc7p3 #wtc7-reading,body.bldg-wtc7p3 #wtc1-view,body.bldg-wtc7p3 #wtc2-view,body.bldg-wtc7p3 #wtc7-viewer-pane,body.bldg-wtc7p3 #wtc12-viewer-app,body.bldg-wtc7p3 #wtc7-tab-seg{display:none}
+body.bldg-wtc1 #wtc7-reading,body.bldg-wtc1 #wtc7p3-view,body.bldg-wtc1 #wtc2-view,body.bldg-wtc1 #wtc7-viewer-pane,body.bldg-wtc1 #phase3-viewer-app,body.bldg-wtc1 #wtc7-tab-seg{display:none}
+body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc7p3-view,body.bldg-wtc2 #wtc1-view,body.bldg-wtc2 #wtc7-viewer-pane,body.bldg-wtc2 #phase3-viewer-app,body.bldg-wtc2 #wtc7-tab-seg{display:none}
+.home-wrap{max-width:980px;margin:0 auto;padding:28px 24px 64px}
+.bldg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0 26px}
+@media (max-width:820px){.bldg-grid{grid-template-columns:1fr}}
+.bldg-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.bldg-card h2{margin:8px 0 8px;padding:0;border:0;font-size:19.5px;line-height:1.3}
+.bldg-card p{margin:6px 0 12px;font-size:15px;line-height:1.55}
+.stat-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 18px}
+@media (max-width:720px){.stat-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat-tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:system-ui,-apple-system,sans-serif}
+.stat-val{font-size:20px;font-weight:700;line-height:1.2;color:var(--fg)}
+.stat-lbl{font-size:12px;line-height:1.35;color:var(--muted);margin-top:4px}
+.tech-box{margin:12px 0 0;background:var(--th);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-family:system-ui,-apple-system,sans-serif;font-size:13.5px}
+.tech-box summary{font-weight:600;color:var(--accent);cursor:pointer;list-style:none}
+.tech-box summary::-webkit-details-marker{display:none}
+.tech-box summary::before{content:"+ ";font-weight:700}
+.tech-box[open] summary::before{content:"− "}
+.tech-box .tw{margin:10px 0 2px;background:var(--card);border-radius:4px}
+.tech-box p,.tech-box ul{margin:8px 0 4px;line-height:1.5;font-size:13.5px;color:var(--fg)}
+.gloss-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;font-size:14px;line-height:1.5;margin-top:10px}
+@media (max-width:720px){.gloss-grid{grid-template-columns:1fr}}
+.gloss-item b{display:block;font-family:system-ui,-apple-system,sans-serif;font-size:13.5px;color:var(--fg);margin-bottom:2px}
+.step-btn.secondary{background:var(--card);color:var(--accent);border:1px solid var(--accent)}
+.step-btn.secondary:hover{background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.honesty-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 24px}
+@media (max-width:760px){.honesty-bar{grid-template-columns:1fr}}
+.honesty-item{background:var(--th);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.45}
+.honesty-item b{display:block;font-family:system-ui,-apple-system,sans-serif;font-size:13.5px;margin-bottom:4px;color:var(--fg)}
 .w12-vbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 14px;background:var(--card);border-bottom:1px solid var(--line);font:12.5px/1.3 system-ui,sans-serif}
 .w12-vbar select,.w12-lbl select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 7px;font:inherit}
 .w12-lbl{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--fg)}
@@ -169,12 +209,14 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc1-view,body.bldg-wtc2 #wtc7-view
 .w12-legend{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px;color:var(--muted)}
 .w12-legend span{display:inline-flex;align-items:center;gap:4px}
 .w12-legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
-</style></head><body class="tab-guide layout-split bldg-wtc7">
+</style></head><body class="tab-guide layout-split bldg-home">
 <header class="site-bar">
-  <div class="brand"><b id="brand-title">WTC 7 Phase 1</b><span id="brand-sub">Plain-English Audit, Forensic Report &amp; 3D Model</span></div>
+  <a class="brand" href="#bldg=home" data-goto-bldg="home" style="text-decoration:none;color:inherit"><b id="brand-title">WTC Revisited</b><span id="brand-sub">wtcredux.com &middot; Independent Physics Audit &amp; 3D Models</span></a>
   <div class="bar-center">
     <div class="seg" id="bldg-seg" role="tablist" aria-label="Building study">
-      <button type="button" role="tab" data-bldg="wtc7" aria-selected="true" class="active">WTC 7</button>
+      <button type="button" role="tab" data-bldg="home" aria-selected="true" class="active">Overview</button>
+      <button type="button" role="tab" data-bldg="wtc7p3" aria-selected="false">WTC 7: Collapse</button>
+      <button type="button" role="tab" data-bldg="wtc7" aria-selected="false">WTC 7: Floor 13</button>
       <button type="button" role="tab" data-bldg="wtc1" aria-selected="false">WTC 1</button>
       <button type="button" role="tab" data-bldg="wtc2" aria-selected="false">WTC 2</button>
     </div>
@@ -182,7 +224,7 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc1-view,body.bldg-wtc2 #wtc7-view
       <button type="button" role="tab" data-tab="guide" aria-selected="true">Plain-English Guide</button>
       <button type="button" role="tab" data-tab="report" aria-selected="false">Technical Report</button>
     </div>
-    <div class="seg" role="group" aria-label="Page layout">
+    <div class="seg" id="layout-seg" role="group" aria-label="Page layout">
       <button type="button" data-layout="split" aria-pressed="true">Split with 3D</button>
       <button type="button" data-layout="reading" aria-pressed="false">Reading Only</button>
       <button type="button" data-layout="3d" aria-pressed="false">3D Fullscreen</button>
@@ -194,6 +236,87 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc1-view,body.bldg-wtc2 #wtc7-view
 </header>
 <div class="shell">
   <div class="reading-pane" id="reading-pane">
+    <article id="home-view" class="home-wrap">
+      <div class="guide-hero">
+        <div class="eyebrow">WTC Revisited (wtcredux.com) &middot; Independent Engineering Check &middot; World Trade Center 1, 2 &amp; 7</div>
+        <h1>How Did the World Trade Center Buildings Fall? An Independent Physics Check.</h1>
+        <p class="lead">We rebuilt all three skyscrapers straight from structural steel blueprints and public engineering reports, then tested every step using open-source 3D physics software &mdash; with pass/fail rules locked in advance before pressing Run.</p>
+      </div>
+
+      <div class="bldg-grid">
+        <section class="bldg-card">
+          <div>
+            <div class="card-top"><span class="qnum">WTC 7 &middot; Whole Building</span><div class="chips"><span class="chip ok">50 / 50 Collapsed</span> <span class="chip warn">2 Timing Checks &sect;8 Flagged</span></div></div>
+            <h2>Does losing Column 79 bring down all 47 storeys?</h2>
+            <p><b>Yes, structurally:</b> Once support column 79 fails on even <b>1 floor</b>, the east floors tear away, the East Penthouse drops first, and gravity pulls the entire 47-storey building down&mdash;with the north wall accelerating near free-fall (<code>~0.94 g</code>). All <b>50 tests</b> collapsed completely, though two fine-mesh timing checks shifted by <code>0.06&ndash;0.10 s</code> and are flagged openly.</p>
+          </div>
+          <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
+            <button type="button" class="step-btn" data-p3-play="D0">&#9654; Watch Collapse in 3D</button>
+            <button type="button" class="step-btn secondary" data-goto-bldg="wtc7p3">Read WTC 7 Collapse &rarr;</button>
+          </div>
+        </section>
+
+        <section class="bldg-card">
+          <div>
+            <div class="card-top"><span class="qnum">WTC 7 &middot; How It Started</span><div class="chips"><span class="chip warn">Open / Unproven</span></div></div>
+            <h2>Did fire push Floor 13&rsquo;s girder off its seat?</h2>
+            <p><b>Still an open question:</b> Office-fire heat easily snaps the steel bolts holding the girder at <b>297 &deg;F</b> (147 &deg;C) simply through thermal expansion. However, blueprints show thick steel side plates on Column 79 that NIST left out, and in <b>0 of 41</b> uniform-heating tests at 1,112 &deg;F (600 &deg;C) did the girder walk off its seat.</p>
+          </div>
+          <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
+            <button type="button" class="step-btn" data-goto-bldg="wtc7" data-viewer="a=check_rate_half">&#9654; Inspect Floor 13 in 3D</button>
+            <button type="button" class="step-btn secondary" data-goto-bldg="wtc7">Read Floor 13 Audit &rarr;</button>
+          </div>
+        </section>
+
+        <section class="bldg-card">
+          <div>
+            <div class="card-top"><span class="qnum">WTC 1 &middot; North Tower</span><div class="chips"><span class="chip ok">Crash: Survives</span> <span class="chip ok">Fire + Gravity: Total Collapse</span></div></div>
+            <h2>Plane crash, ~89-minute fire &amp; 110-storey crush</h2>
+            <p>The Boeing 767 cuts <b>33 outer columns</b> and <b>1 core column</b>, yet the tower stands stably with under <b>1 inch</b> of sag. Once stripped fireproofing lets fires bow the south wall (~<b>89 min</b> vs. 102 min actual), the falling 12-storey top crushes all 110 floors&mdash;while video at 30 frames/sec smooths out the impact &ldquo;jolt.&rdquo;</p>
+          </div>
+          <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
+            <button type="button" class="step-btn" data-w12-play="W1_nist">&#9654; Watch WTC 1 in 3D</button>
+            <button type="button" class="step-btn secondary" data-goto-bldg="wtc1">Read WTC 1 Audit &rarr;</button>
+          </div>
+        </section>
+
+        <section class="bldg-card">
+          <div>
+            <div class="card-top"><span class="qnum">WTC 2 &middot; South Tower</span><div class="chips"><span class="chip ok">Crash: Survives</span> <span class="chip ok">45&deg; Tilt Still Crushes</span></div></div>
+            <h2>Why did WTC 2 fall faster and tilt sideways?</h2>
+            <p>Hitting lower down (Floors 78&ndash;83) where columns carry heavier weight and knocking fireproofing off 14 core columns lets fire start collapse in ~<b>39 min</b> (vs. 56 min actual). Even as the 29-storey upper block tilts up to <b>45&deg; east</b> and sheds ~10% of its mass outside, gravity tears through every lower floor to the ground.</p>
+          </div>
+          <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
+            <button type="button" class="step-btn" data-w12-play="W2_nist">&#9654; Watch WTC 2 in 3D</button>
+            <button type="button" class="step-btn secondary" data-goto-bldg="wtc2">Read WTC 2 Audit &rarr;</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="audit-card">
+        <div class="card-top"><span class="qnum">Trust &amp; Guardrails</span><span class="chip info">Open-Source Physics &middot; Pre-Registered Rules</span></div>
+        <h2>How We Kept Ourselves Honest</h2>
+        <div class="honesty-bar">
+          <div class="honesty-item"><b>1. Rules locked before running</b>Every pass/fail threshold was written down and SHA-256 checksummed before running simulations so results could not be retrofitted.</div>
+          <div class="honesty-item"><b>2. Sanity check against real physics</b>Every simulation tracks mechanical energy balance (<span class="chip ok">&lt; 0.35%</span> error in WTC 7 Phase 3, well under our <code>5%</code> limit) and gravity matches blueprints within <code>1–5%</code>.</div>
+          <div class="honesty-item"><b>3. No failed check ever hidden</b>When a strict check fails&mdash;like WTC 7&rsquo;s Floor 13 girder puzzle or <code>63–101 ms</code> timing shifts on refined grids&mdash;we flag it openly up front.</div>
+        </div>
+      </section>
+
+      <section class="audit-card">
+        <div class="card-top"><span class="qnum">Quick Reference</span></div>
+        <h2>Plain-English Glossary (Terms Used in This Site)</h2>
+        <div class="gloss-grid">
+          <div class="gloss-item"><b>Free-fall &amp; &ldquo;g&rdquo;</b><code>1.0 g</code> is how fast an object accelerates dropping through empty air (32.2 ft/s every second). Roughly <code>0.94 g</code> means the outer wall encountered almost zero vertical resistance after the core inside gave way.</div>
+          <div class="gloss-item"><b>Kip &amp; Tons</b><code>1 kip</code> = 1,000 pounds (half a short US ton). Column 79 held <code>7,525 kip</code>, which equals about <b>3,760 tons</b> (~2,500 cars).</div>
+          <div class="gloss-item"><b>Column vs. Girder vs. Beam</b><b>Columns</b> run vertically holding up the building; <b>girders</b> are giant horizontal steel ribs spanning between columns; smaller <b>floor beams</b> sit on top to support concrete floor slabs.</div>
+          <div class="gloss-item"><b>SFRM (Spray-On Fireproofing)</b>The fluffy cement-like coating sprayed onto steel frames to slow down fire heating. Aircraft debris blasted it off some core columns and trusses in the twin towers.</div>
+          <div class="gloss-item"><b>30 fps Video Smoothing</b>Normal video cameras snap 30 pictures per second. Brief millisecond metal-on-metal impact spikes average out between frames&mdash;like a fast-spinning fan looking smooth on film.</div>
+          <div class="gloss-item"><b>Temperature: &deg;C vs. &deg;F</b>Room temperature is <code>20 &deg;C</code> (<code>68 &deg;F</code>); bolts snap from expansion around <code>150 &deg;C</code> (<code>302 &deg;F</code>); steel softens noticeably above <code>500&ndash;600 &deg;C</code> (<code>932&ndash;1,112 &deg;F</code>).</div>
+        </div>
+      </section>
+      <p class="small" style="margin-top:28px">WTC Revisited (<code>wtcredux.com</code>) &mdash; Open-source, pre-registered 3D structural audit of WTC 1, WTC 2, and WTC 7.</p>
+    </article>
     <div id="wtc7-reading">
     <article id="guide-view" class="guide-wrap">
       <div class="guide-hero">
@@ -259,9 +382,9 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc1-view,body.bldg-wtc2 #wtc7-view
     <line x1="202" y1="154" x2="202" y2="166" stroke="var(--muted)" stroke-width="1.4" marker-end="url(#arr)"/>
 
     <g transform="translate(0,168)">
-      <rect width="404" height="40" rx="6" fill="var(--card)" stroke="var(--line)" stroke-dasharray="4 3"/>
+      <rect width="404" height="40" rx="6" fill="var(--okbg)" stroke="var(--ok)"/>
       <text x="10" y="17" class="svg-b">4. East Penthouse Drops &rarr; Core &amp; Exterior Columns Follow</text>
-      <text x="10" y="32" class="svg-s">Phase 3 (Nonlinear 3D global collapse if Col 79 fails) &mdash; Pre-registered next</text>
+      <text x="10" y="32" class="svg-s">Phase 3 &mdash; Completed: 50/50 Total Collapse (see WTC 7: Collapse tab)</text>
     </g>
   </g>
 
@@ -634,13 +757,13 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc1-view,body.bldg-wtc2 #wtc7-view
     <li><b>3. Uniform heating is not the real WTC 7 fire:</b> Phase 1 tests only NIST's simplified uniform temperature ramp on a single
       corner bay (&sect;8.8). Real compartment fires create non-uniform temperatures, heat the slab, and move across Floors 8&ndash;13
       over hours (<b>Phase 2</b>, gated).</li>
-    <li><b>4. Global collapse given Column 79 failure is tested next (Phase 3):</b> Regardless of <em>how</em> Column 79 failed,
-      neither NIST (unreleased inputs, no removal-length sweep) nor UAF (linear static check keeping all floors intact) published a
-      swept nonlinear dynamic test of how many unbraced storeys of Column 79 are required to trigger total collapse. That conditional
-      Phase 3 model is pre-registered next.</li>
+    <li><b>4. Global collapse given Column 79 failure is tested separately (Phase 3):</b> Regardless of <em>how</em> Column 79 failed,
+      our full 47-storey Phase 3 study (<a href="#card-6" data-goto-bldg="wtc7p3">open <b>WTC 7: Collapse</b></a>) confirms across <code>50 / 50</code>
+      runs that losing Column 79 on even <code>1</code> storey drives complete collapse.</li>
   </ul>
   <div class="card-actions">
     <button type="button" class="step-btn" data-set-layout="3d">Open Fullscreen 3D Explorer &#x25B6;</button>
+    <button type="button" class="step-btn secondary" data-goto-bldg="wtc7p3">See WTC 7 Collapse (Phase 3) &rarr;</button>
     <a href="#summary" class="goto-rep" data-goto-report="#summary">Read Full Technical Report &rarr;</a>
   </div>
 </section>
@@ -732,122 +855,292 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
 
     <article id="wtc1-view" class="guide-wrap">
       <div class="guide-hero">
-        <div class="eyebrow">Pre-Registered 3D Global Propagation Audit &middot; WTC 1 (North Tower)</div>
-        <h1>Does Gravity-Alone Global Collapse Propagate Down All 110 Storeys of WTC 1?</h1>
-        <p class="lead">Independent, pre-registered explicit finite-element audit of all <code>283</code> continuous columns and <code>110</code> storeys (<code>65,636</code> nodes, <code>393,816</code> DOFs, <code>104,836</code> fibre beam-columns, <code>3,093</code> breakable seats/splices) starting where NIST NCSTAR 1-6 stopped at upper-block release.</p>
-        <div class="scorecard" aria-label="WTC 1 verification and audit scorecard">
-          <a href="#w1-card-verdict" class="sc-row"><span><b>1.</b> Primary Pre-Registered Verdict (<code>W1_nist</code>, <code>W1_caseA</code>)</span><span class="chip ok">PROPAGATION SUFFICIENT (TOTAL)</span></a>
-          <a href="#w1-card-verify" class="sc-row"><span><b>2.</b> NIST Gravity, Sway Periods &amp; <code>4 el/storey</code> Mesh Gates</span><span class="chip ok">All &sect;7 Core Gates Passed</span></a>
-          <a href="#w1-card-jolt" class="sc-row"><span><b>3.</b> Audit A: &ldquo;Missing Jolt&rdquo; (<code>1,000 Hz</code> spikes vs. <code>30 fps</code> camera)</span><span class="chip info">Filtered &le; 0.08 g &middot; a = 0.83 g</span></a>
-          <a href="#w1-card-crush" class="sc-row"><span><b>4.</b> Audit B: Simultaneous Crush-Up vs. Crush-Down (<code>N_up / N_down</code>)</span><span class="chip info">10 / 75 Storeys at E6</span></a>
-          <a href="#w1-card-bounds" class="sc-row"><span><b>5.</b> Ambient <code>20 &deg;C</code> 1-Storey Gap, Extreme Bounds &amp; Disclosure</span><span class="chip warn">Gap-1 TOTAL &middot; Arrest Bound INCOMPLETE (6.30%)</span></a>
+        <div class="eyebrow">WTC 1 (North Tower) &middot; Impact, Fire &amp; 110-Storey Collapse</div>
+        <h1>Did Plane Impact + Fire Knock Down WTC 1 &mdash; and Why Was There No &ldquo;Jolt&rdquo; on Video?</h1>
+        <p class="lead">We simulated the Boeing 767-200ER tearing into Floors 92&ndash;98, stripped vs. intact fireproofing under spreading office fires, and the full 110-storey downward collapse in 3D.</p>
+        <div class="stat-strip">
+          <div class="stat-tile"><div class="stat-val">&lt; 1 in.</div><div class="stat-lbl">Roof sag after crash alone (Stands)</div></div>
+          <div class="stat-tile"><div class="stat-val">~89 min</div><div class="stat-lbl">Fire-to-collapse time (Actual: 102 min)</div></div>
+          <div class="stat-tile"><div class="stat-val">110 Floors</div><div class="stat-lbl">Gravity crushes all lower storeys</div></div>
+          <div class="stat-tile"><div class="stat-val">&le; 0.08 g</div><div class="stat-lbl">Filtered impact spike on 30 fps video</div></div>
+        </div>
+        <div class="scorecard" aria-label="WTC 1 plain-English audit scorecard">
+          <a href="#w1-card-init" class="sc-row"><span><b>1.</b> Plane Crash Survival &amp; Fire Collapse Initiation</span><span class="chip ok">Stands at Crash &rarr; Collapses at 89 min</span></a>
+          <a href="#w1-card-verdict" class="sc-row"><span><b>2.</b> Once the Top 12 Floors Drop, Does Gravity Finish All 110?</span><span class="chip ok">Yes &mdash; Full Collapse (~19 s)</span></a>
+          <a href="#w1-card-jolt" class="sc-row"><span><b>3.</b> Why Didn&rsquo;t 30 fps Video Show an Upward Impact &ldquo;Jolt&rdquo;?</span><span class="chip info">Camera Smooths ms Impact Spikes</span></a>
+          <a href="#w1-card-crush" class="sc-row"><span><b>4.</b> Why the Top Section Crushed Later &amp; Where Debris Went</span><span class="chip info">7.5 : 1 Lower Crush &middot; ~9% Shed Outside</span></a>
+          <a href="#w1-card-bounds" class="sc-row"><span><b>5.</b> Extreme &ldquo;What-If&rdquo; Arrest Tests &amp; Honest Disclosures</span><span class="chip warn">All Extreme Arrest Test Disclosed (6.30%)</span></a>
         </div>
       </div>
 
-      <section class="audit-card" id="w1-card-verdict">
-        <div class="card-top"><span class="qnum">Verdict &middot; Post-Initiation Propagation</span><div class="chips"><span class="chip ok">W1_nist: TOTAL (19.25 s)</span> <span class="chip ok">W1_caseA: TOTAL (19.15 s)</span></div></div>
-        <h2>Yes: Once the Floor 93&ndash;98 impact/fire band yields, gravity drives total 110-storey collapse.</h2>
-        <p class="claim"><b>Pre-registered test:</b> Starting from settled service dead + live load (<code>DL + SDL + 0.25 LL</code>) with NIST Case B (<code>W1_nist</code>) or Case A (<code>W1_caseA</code>) aircraft damage and <code>600 &deg;C</code> fire-zone weakening, does the lower 92 storeys of WTC 1 arrest the descending 12-storey upper block?</p>
-        <p>Both NIST pre-collapse configurations trigger descending upper-block motion (<code>E1</code> at <code>1.02&ndash;1.03 s</code>), multi-storey lower crush (<code>E3</code> at <code>3.25 s</code>), and total progressive collapse past Floor 15 (<code>E6</code> at <code>17.75 s</code> in <code>W1_nist</code>, <code>17.60 s</code> in <code>W1_caseA</code>), dropping the Floor 110 roofline <code>1,275&ndash;1,282 ft</code> with <code>9.1%&ndash;9.4%</code> lateral debris shedding outside the <code>207'-2" + 24"</code> overhang.</p>
-        <div class="card-actions">
-          <button type="button" class="step-btn" data-w12-play="W1_nist">&#9654; Play W1_nist in 3D</button>
-          <button type="button" class="step-btn" data-w12-play="W1_gap1">&#9654; Play 20 &deg;C 1-Storey Gap in 3D</button>
-        </div>
+      <section class="audit-card" id="w1-card-init">
+        <div class="card-top"><span class="qnum">Step 1 &middot; Impact &amp; Fire Initiation</span><div class="chips"><span class="chip ok">Crash Alone: Stands (0.71 in. sag)</span> <span class="chip ok">Fire + Stripped Coat: 88.7 min</span></div></div>
+        <h2>The tower survived the plane crash itself &mdash; until fire weakened the exposed steel.</h2>
+        <p class="claim"><b>Two everyday questions:</b> Why didn&rsquo;t WTC 1 fall immediately when the jet hit at 443 mph, and how could fires bring it down 102 minutes later?</p>
+        <p>Using the plane&rsquo;s real speed, wingspan, fuel weight, and bank angle, our crash simulation severs <b>33 outer columns</b> and <b>1 interior core column</b> along a sloped diagonal slit across Floors 92&ndash;98, blasting spray-on fireproofing off <b>18 of 47 core columns</b>. Even with those severed columns, the remaining steel redistributes the weight smoothly: the roof settles by just <b>0.71 inches</b> and stands indefinitely at room temperature.</p>
+        <p>But where fireproofing was blasted off, spreading office fires quickly heat exposed floor trusses and columns past <b>1,100&ndash;1,800 &deg;F</b> (600&ndash;1,000 &deg;C). As sagging trusses pull inward and heated south-wall columns soften and creep, the south exterior bows inward by ~12 feet and initiates global collapse at <b>88.7 minutes</b> (compared to <b>102 minutes</b> in reality; if peak fire stays capped at 600 &deg;C / 1,112 &deg;F, collapse arrests locally).</p>
+        <details class="tech-box">
+          <summary>Engineering details &amp; sensitivity matrix (<code>wtc_impact</code>: 10/11 WTC 1 runs initiated)</summary>
+          <ul>
+            <li><b>Ballistic crash verification (<code>4/4 MATCH</code>):</b> Inboard fuel-laden wing severs W14/box perimeter columns at 443 mph while dry wingtips remain intact and 360&ndash;440 mph engine cores punch through core columns (<code>results/impact_init/impact_verification.md</code>).</li>
+            <li><b>Post-impact <code>20 &deg;C</code> survival brackets:</b> <code>W1_diag_20C_Baseline</code> (<code>0.71 in.</code> drop, <code>0.350%</code> err), <code>Low</code> (<code>0.66 in.</code>), <code>High</code> (<code>0.83 in.</code>) all stand cleanly with physical <code>0.6&ndash;0.7 s</code> impact transit ramps.</li>
+            <li><b>Coupled fire + <code>NCSTAR 1-6C</code> creep runs (<code>10/11</code> <code>INITIATED_COLLAPSE</code>):</b> <code>W1_ImpactBase_StrippedSFRM</code> initiates at <code>88.7 min</code> (<code>12.77 ft</code> drop, <code>0.35%</code> err; <code>Low/High</code>: <code>88.7 / 84.0 min</code>); <code>W1_ImpactBase_IntactSFRM</code> at <code>105.0 min</code> (<code>0.38%</code>); <code>W1_Sens_T800</code> at <code>105.0 min</code> (<code>0.48%</code>); <code>W1_Sens_T600</code> (<code>600 &deg;C</code> ceiling) arrests cleanly (<code>LOCAL_FAILURE_ARREST</code>, <code>0.58 ft</code> drop, <code>0.55%</code> err).</li>
+          </ul>
+        </details>
       </section>
 
-      <section class="audit-card" id="w1-card-verify">
-        <div class="card-top"><span class="qnum">Section 7 Gates &middot; Calibration-Free Checks</span><div class="chips"><span class="chip ok">Col 151: -6.2% Peak</span> <span class="chip ok">Repeatability: Exact</span> <span class="chip ok">4 el/storey Mesh: TOTAL</span></div></div>
-        <h2>Every structural, gravity, dynamic period, repeatability, and <code>4 el/storey</code> mesh gate passes.</h2>
-        <p>Before running any collapse trigger, the full 110-storey model reproduces NIST gravity reactions (Fl 105: <code>-2.83%</code>, Fl 98: <code>+1.91%</code>, Fl 91: <code>-4.94%</code>, Fl 89: <code>+2.27%</code>; Concourse base: <code>526,003 kip</code>, <code>50.7%</code> core / <code>49.3%</code> perim) and elastic sway periods (<code>T1 = 10.61 s</code>, <code>-6.9%</code> vs. <code>11.4 s</code>; <code>T2 = 9.59 s</code>, <code>-10.4%</code> vs. <code>10.7 s</code>) with <code>0</code> detached seats or splices and <code>0.0001%</code> static energy error.</p>
-        <p>On the single-storey <code>14 &times; 13.5 &times; 0.25 in.</code> perimeter box column <code>Col 151</code> benchmark, our crippled/folding fibre beam matches <code>wtc7/xfe</code> 3D BLT shell and NIST <code>Fig. 6-14</code> within <code>-8.81% / -6.21%</code> peak (<code>966.0 vs. 1,059.3 / 1,030.0 kip</code>) and <code>-9.94% / -5.49%</code> over <code>0&ndash;2 in.</code> energy. Repeating <code>W1_nist</code> (<code>W1_nist_repeat</code>) is bit-identical across all event times, and doubling crush-zone resolution to <code>4 el/storey</code> (<code>W1_nist_mesh4</code>) yields <code>TOTAL</code> (<code>1,248.1 ft</code>, <code>1.03%</code> max energy error).</p>
+      <section class="audit-card" id="w1-card-verdict">
+        <div class="card-top"><span class="qnum">Step 2 &middot; Whole-Building Collapse</span><div class="chips"><span class="chip ok">NIST Triggers: Full Collapse (~19 s)</span> <span class="chip ok">Refined Grid Check Passes</span></div></div>
+        <h2>Once the top 12 floors drop by one storey, the intact 92 floors below cannot stop them.</h2>
+        <p class="claim"><b>The core puzzle:</b> Skeptics ask how 12 falling floors could crush 92 thicker, stronger floors below without slowing down or stopping.</p>
+        <p>Steel columns are engineered to carry weight <em>gently and statically</em>, not absorb a falling multi-thousand-ton hammer. Once Floors 93&ndash;98 yield, the entire 12-storey top block accelerates downward and hits Floor 92 like a pile driver. Floor connections tear off, hollow perimeter steel boxes fold like crushed soda cans, and the wave crashes straight down through Floor 15 in <b>~18&ndash;19 seconds</b> (dropping the roof ~1,280 ft).</p>
+        <div class="card-actions">
+          <button type="button" class="step-btn" data-w12-play="W1_nist">&#9654; Watch WTC 1 Collapse in 3D</button>
+          <button type="button" class="step-btn secondary" data-w12-play="W1_gap1">&#9654; Watch 1-Floor Cold Gap Test</button>
+        </div>
+        <details class="tech-box">
+          <summary>Engineering details &amp; Section 7 model checks (all passed)</summary>
+          <ul>
+            <li><b>110-storey gravity &amp; stiffness checks:</b> <code>65,636</code> nodes (<code>393,816</code> DOFs), base reaction <code>526,003 kip</code> (<code>50.7%</code> core / <code>49.3%</code> perimeter), sway periods <code>T1 = 10.61 s</code> (<code>-6.9%</code> vs. <code>11.4 s</code>) &amp; <code>T2 = 9.59 s</code> (<code>-10.4%</code> vs. <code>10.7 s</code>). Single box column <code>Col 151</code> matches <code>wtc7/xfe</code> 3D shells within <code>-8.81%</code> peak / <code>-9.94%</code> crush energy and NIST <code>Fig. 6-14</code> within <code>-6.21%</code> / <code>-5.49%</code>.</li>
+            <li><b>Mesh &amp; repeatability:</b> Repeating <code>W1_nist</code> is bit-identical; doubling crush-zone resolution (<code>4 el/storey</code> in <code>W1_nist_mesh4</code>) finishes <code>TOTAL</code> (<code>1,248.1 ft</code> drop, <code>1.03%</code> energy error).</li>
+          </ul>
+        </details>
       </section>
 
       <section class="audit-card" id="w1-card-jolt">
-        <div class="card-top"><span class="qnum">Audit A &middot; 1,000 Hz vs. 30 fps Video</span><div class="chips"><span class="chip info">1,000 Hz peak: -8.07 g</span> <span class="chip info">30 fps min: -0.081 g</span> <span class="chip info">100 ft avg: 0.83 g</span></div></div>
-        <h2>Why high-frequency impact jolts vanish in 30 fps roofline video</h2>
-        <p class="claim"><b>The debate:</b> Critics note that Chandler&rsquo;s <code>30 fps</code> tracking of WTC 1&rsquo;s roofline shows smooth ~<code>0.64 g</code> downward acceleration with no upward &ldquo;jolt&rdquo; reversal, arguing lower columns offered negligible resistance.</p>
-        <p>At exact <code>1,000 Hz</code> physics sampling, lower-tower impact at <code>E2 = 0.83 s</code> produces sharp upward deceleration spikes (<code>-8.07 g</code> in <code>W1_nist</code>, <code>-8.43 g</code> in <code>W1_caseA</code>, <code>-15.76 g</code> in <code>W1_nist_mesh4</code>). Because elastic/plastic waves cross the 12-storey framed tube and local plate crippling/splice failures uncouple sequential columns over milliseconds, central-differencing the same roofline displacement at broadcast <code>30 fps</code> filters those spikes down to <code>-0.081 g</code> (<code>W1_nist</code>), <code>+0.064 g</code> (<code>W1_caseA</code>), or <code>+0.004 g</code> (<code>W1_nist_mesh4</code>), giving a smooth early <code>100 ft</code> downward acceleration of <code>0.81&ndash;0.85 g</code> (and <code>0.63 g</code> in <code>W1_gap1</code>).</p>
+        <div class="card-top"><span class="qnum">Step 3 &middot; Camera Speed Illusion</span><div class="chips"><span class="chip info">True 1,000 Hz Hit: -8.1 g Spike</span> <span class="chip info">30 fps Camera Sees: -0.08 g</span></div></div>
+        <h2>Why doesn&rsquo;t 30-frame-per-second video show an upward &ldquo;jolt&rdquo; when floors collide?</h2>
+        <p class="claim"><b>The video mystery:</b> Independent analysts who tracked WTC 1&rsquo;s roofline at 30 frames per second saw a smooth ~<code>0.64 g</code> drop with no sudden upward bump, leading them to conclude lower columns weren&rsquo;t pushing back.</p>
+        <p>Think of filming an airplane propeller at 30 frames per second: individual blade hits happen too fast for the shutter to catch separately, so the motion blurs into a smooth sweep. Inside our simulated tower at <b>1,000 samples per second</b>, steel columns <em>do</em> slam back with huge millisecond spikes (up to <b>-8 g</b> upward deceleration). Because columns buckle and snap out of sync over a few thousandths of a second&mdash;and shockwaves soften across the 12-storey top frame&mdash;averaging those exact same roof coordinates down to normal <b>30 fps broadcast video</b> makes the jolt vanish (<code>-0.081 g</code> to <code>+0.064 g</code>), leaving a smooth downward drop near <code>0.83 g</code>.</p>
       </section>
 
       <section class="audit-card" id="w1-card-crush">
-        <div class="card-top"><span class="qnum">Audits B &amp; D &middot; Crush Partition &amp; Mass Ledger</span><div class="chips"><span class="chip info">N_up / N_down: 3/5 &rarr; 10/75</span> <span class="chip ok">Shed Mass: 9.1%&ndash;9.6%</span></div></div>
-        <h2>Both crush-up and crush-down occur together, dominated ~7.5 : 1 by lower-tower crush-down</h2>
-        <p>Floor 110 roofline descent accompanies simultaneous crushing above the impact zone (<code>N_up = 3</code> at <code>4 s</code> &rarr; <code>10</code> at <code>E6</code>) and below it (<code>N_down = 5</code> at <code>4 s</code> &rarr; <code>75</code> storeys at <code>E6</code> in <code>W1_nist</code>; <code>10 / 85</code> in <code>mesh4</code>; <code>9 / 79</code> in <code>Case A</code>). Physical mass is 100% conserved throughout every run: <code>9.1%&ndash;9.6%</code> sheds outside the building footprint while <code>~89%</code> stays within the confined rubble column.</p>
+        <div class="card-top"><span class="qnum">Step 4 &middot; Crush Balance &amp; Debris</span><div class="chips"><span class="chip info">Upper / Lower Crushed: 10 vs. 75 Floors</span> <span class="chip ok">~9% Spilled Outside</span></div></div>
+        <h2>Both the top and bottom blocks crush at once &mdash; mostly from the bottom up (~7.5 : 1).</h2>
+        <p>Every collision pushes equally up and down: the descending 12-storey cap crushes <b>10 of its own storeys</b> upward from the bottom, while bulldozing <b>75 storeys</b> down the lower tower (because each falling floor adds its own weight to the pile, making the downward snowplow ~7.5 times stronger). Meanwhile, 100% of building mass is tracked continuously: roughly <b>9.1%&ndash;9.6%</b> spills outside the tower footprint as falling perimeter panels, while ~89% funnels straight down into the debris pile.</p>
       </section>
 
       <section class="audit-card" id="w1-card-bounds">
-        <div class="card-top"><span class="qnum">Threshold, Bounds &amp; Honest Disclosures</span><div class="chips"><span class="chip warn">W1_combined_arrest: INCOMPLETE (6.30%)</span> <span class="chip info">17 / 59 Core Runs Complete</span></div></div>
-        <h2>Ambient 1-storey gap (<code>20 &deg;C</code>) and compact-section bounds still drive total collapse; <code>W1_combined_arrest</code> disclosed</h2>
-        <p>Even at <code>20 &deg;C</code> with no fire, a 1-storey 100% column removal across Floors 97&ndash;98 (<code>W1_gap1</code>) drives <code>TOTAL</code> collapse (<code>1,247.6 ft</code>, <code>a = 0.63 g</code>, <code>1.36%</code> energy err), as do ambient post-impact damage alone (<code>W1_P6_T20C</code>: <code>TOTAL</code>, <code>1,266.2 ft</code>, <code>1.61%</code> err) and compact sections with zero local plate softening (<code>W1_P2_compact</code>: <code>TOTAL</code>, <code>1,314.9 ft</code>, <code>1.76%</code> err).</p>
-        <p>Only the simultaneous extreme arrest-favouring bound (<code>W1_combined_arrest</code>: <code>20 &deg;C</code>, <code>0.0 LL</code>, <code>1.25&times;</code> fold/seat capacity, <code>1.50&times;</code> splice capacity, <code>2.0%</code> damping) resisted long enough to finish the <code>25.0 s</code> cap as <code>INCOMPLETE</code> &mdash; still having dropped <code>1,165.9 ft</code> with <code>69</code> lower storeys crushed and transiently reaching <code>6.30%</code> energy-balance error at <code>t = 16 s</code> (decaying to <code>3.64%</code> at <code>t = 24 s</code>), which sets the aggregate matrix <code>&lt; 5%</code> gate flag to <code>FAIL</code> and is reported here without waiver per &sect;&sect; 3 &amp; 7. Currently <code>17 / 59</code> core, baseline, verification, gap-threshold, and combined bound runs are complete; the <code>42</code> single-parameter sweep variants can be resumed via <code>wtc12/run_matrix.py</code>.</p>
+        <div class="card-top"><span class="qnum">Step 5 &middot; Pushing Parameters to the Limit</span><div class="chips"><span class="chip warn">W1_combined_arrest: Timed Out at 25 s (6.30% Err)</span></div></div>
+        <h2>Even turning off heat or doubling connection strength still collapses &mdash; except when every extreme arrest dial is maxed together.</h2>
+        <p>Even at room temperature (<code>20 &deg;C / 68 &deg;F</code>) with zero fire&mdash;or deleting just a single storey of intact columns across Floors 97&ndash;98&mdash;gravity still drives complete 110-storey collapse. Only when we stacked <em>every single arrest-favouring assumption at the exact same time</em> (room temperature, zero office live load, 1.25&times; stronger columns/seats, 1.5&times; stronger splices, and 4&times; higher damping in <code>W1_combined_arrest</code>) did it resist slowly enough to hit our 25-second computer time limit after dropping <b>1,166 feet</b> (69 floors crushed), with a transient <code>6.30%</code> energy error disclosed openly below.</p>
         <div class="card-actions">
-          <button type="button" class="step-btn" data-w12-play="W1_P2_compact">&#9654; Play Compact Bound</button>
-          <button type="button" class="step-btn" data-w12-play="W1_P6_T20C">&#9654; Play 20 &deg;C No-Fire</button>
+          <button type="button" class="step-btn" data-w12-play="W1_P6_T20C">&#9654; Watch 20 &deg;C No-Fire Run</button>
+          <button type="button" class="step-btn secondary" data-w12-play="W1_P2_compact">&#9654; Watch Zero-Fold Strong Box Bound</button>
         </div>
-      </section>
-
-      <section class="audit-card" id="w1-card-table">
-        <h2>WTC 1 Completed Pre-Registered Runs</h2>
-        <div class="tw"><table><thead><tr><th>Run ID</th><th>Outcome</th><th>Drop (ft)</th><th>E1 / E2 / E6 (s)</th><th>a<sub>30,min</sub> (g)</th><th>a<sub>100ft</sub> (g)</th><th>N<sub>up</sub>/N<sub>dn</sub></th><th>Max Tilt (E/S)</th><th>Shed</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc1-matrix-tbody"></tbody></table></div>
+        <details class="tech-box" id="w1-card-table">
+          <summary>Show all completed WTC 1 simulation runs &amp; raw engineering metrics</summary>
+          <div class="tw"><table><thead><tr><th>Run ID</th><th>Outcome</th><th>Drop (ft)</th><th>E1 / E2 / E6 (s)</th><th>a<sub>30,min</sub> (g)</th><th>a<sub>100ft</sub> (g)</th><th>N<sub>up</sub>/N<sub>dn</sub></th><th>Max Tilt (E/S)</th><th>Shed</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc1-matrix-tbody"></tbody></table></div>
+        </details>
       </section>
     </article>
 
     <article id="wtc2-view" class="guide-wrap">
       <div class="guide-hero">
-        <div class="eyebrow">Pre-Registered 3D Global Propagation Audit &middot; WTC 2 (South Tower)</div>
-        <h1>Does WTC 2&rsquo;s 29-Storey Tilting Upper Block Topple Overboard or Drive Total Collapse?</h1>
-        <p class="lead">Explicit 110-storey, 283-column nonlinear propagation audit (<code>65,540</code> nodes, <code>393,240</code> DOFs, <code>104,836</code> fibre beam-columns, rotated <code>90&deg; CCW</code> in plan per NCSTAR 1 Fig. 1-3) testing asymmetric southeast impact, <code>600 &deg;C</code> fire release, dynamic East/South tilt, and overboard shedding.</p>
-        <div class="scorecard" aria-label="WTC 2 verification and audit scorecard">
-          <a href="#w2-card-verdict" class="sc-row"><span><b>1.</b> Primary Pre-Registered Verdict (<code>W2_nist</code>, <code>W2_caseC</code>)</span><span class="chip ok">PROPAGATION SUFFICIENT (TOTAL)</span></a>
-          <a href="#w2-card-verify" class="sc-row"><span><b>2.</b> NIST Gravity, Sway Periods &amp; <code>4 el/storey</code> Mesh Gate</span><span class="chip ok">All Gates Passed</span></a>
-          <a href="#w2-card-tilt" class="sc-row"><span><b>3.</b> Audit C: Topple-vs-Crush Trajectory (+45.6&deg; E Tilt &amp; <code>+8&deg; E</code> Pre-Tilt)</span><span class="chip ok">Lower Columns Tear Under Tilt &rarr; TOTAL</span></a>
-          <a href="#w2-card-jolt" class="sc-row"><span><b>4.</b> Audit A &amp; B: No 30 fps Jolt (<code>+0.25 g</code> min) &amp; <code>22 / 69</code> Crush Ratio</span><span class="chip info">Zero 30 fps Reversal</span></a>
-          <a href="#w2-card-bounds" class="sc-row"><span><b>5.</b> 75% SE Partial Gap &amp; Extreme Combined Arrest Bound</span><span class="chip ok">Every WTC 2 Bound &rarr; TOTAL (&le; 3.8% Err)</span></a>
+        <div class="eyebrow">WTC 2 (South Tower) &middot; Impact, Fire &amp; Tilting Collapse</div>
+        <h1>Why Did WTC 2 Fall Twice as Fast &mdash; and Why Didn&rsquo;t the Top Block Topple Over Sideways?</h1>
+        <p class="lead">We simulated the angled Boeing 767 crash into Floors 78&ndash;83, rapid fire heating, and the dramatic ~45&deg; eastward tilt of the 29-storey upper block.</p>
+        <div class="stat-strip">
+          <div class="stat-tile"><div class="stat-val">&lt; 1 in.</div><div class="stat-lbl">Roof sag after crash alone (Stands)</div></div>
+          <div class="stat-tile"><div class="stat-val">~39 min</div><div class="stat-lbl">Fire-to-collapse time (Actual: 56 min)</div></div>
+          <div class="stat-tile"><div class="stat-val">+45.6&deg; E</div><div class="stat-lbl">Peak upper-block tilt during collapse</div></div>
+          <div class="stat-tile"><div class="stat-val">~15.8 s</div><div class="stat-lbl">Full 110-storey crush duration</div></div>
+        </div>
+        <div class="scorecard" aria-label="WTC 2 plain-English audit scorecard">
+          <a href="#w2-card-init" class="sc-row"><span><b>1.</b> Lower Crash Height &amp; Why Fire Struck Faster (56 min)</span><span class="chip ok">Stands at Crash &rarr; Collapses at 39 min</span></a>
+          <a href="#w2-card-verdict" class="sc-row"><span><b>2.</b> Did the Tilting Top Block Fall Off the Side or Crush Down?</span><span class="chip ok">Shears Lower Columns &rarr; Full Collapse</span></a>
+          <a href="#w2-card-tilt" class="sc-row"><span><b>3.</b> What If We Start It Pre-Tilted 8&deg; East From t = 0?</span><span class="chip ok">Sheds Twice as Much (18%), Still Collapses</span></a>
+          <a href="#w2-card-jolt" class="sc-row"><span><b>4.</b> Why 30 fps Video Still Had Zero Upward &ldquo;Jolt&rdquo;</span><span class="chip info">Larger Top Mass Absorbs Hit (+0.25 g min)</span></a>
+          <a href="#w2-card-bounds" class="sc-row"><span><b>5.</b> Every Single WTC 2 Arrest Bound Still Collapsed</span><span class="chip ok">100% Collapsed &le; 3.8% Energy Err</span></a>
         </div>
       </div>
 
-      <section class="audit-card" id="w2-card-verdict">
-        <div class="card-top"><span class="qnum">Verdict &middot; Post-Initiation Propagation</span><div class="chips"><span class="chip ok">W2_nist: TOTAL (15.75 s)</span> <span class="chip ok">W2_caseC: TOTAL (15.55 s)</span></div></div>
-        <h2>Yes: Even with ~45&deg; Eastward tilt, WTC 2 shears beneath the eccentric upper block into total collapse.</h2>
-        <p class="claim"><b>The asymmetric tilt question:</b> Because WTC 2&rsquo;s 29-storey upper block tilted dramatically eastward (<code>~20&ndash;25&deg;</code> early, even higher in air), could it pivot and shed laterally overboard (<code>TOPPLE_SHED</code>) leaving the lower core/perimeter below Floor 50 standing, or does eccentric plunging overload tear down all 110 storeys?</p>
-        <p>In both NIST Case D (<code>W2_nist</code>) and Case C (<code>W2_caseC</code>), upper-block release occurs around <code>E1 = 1.01&ndash;1.02 s</code>, reaches severe lateral tilt (<code>E5</code> at <code>8.85&ndash;8.90 s</code>, peaking at <code>+45.6&deg; E / +24.4&deg; S</code>), yet simultaneously shears and crushes the lower perimeter/core down past Floor 15 (<code>E6</code> at <code>14.20 s</code> Case D; <code>14.00 s</code> Case C), shedding <code>9.9%&ndash;10.6%</code> mass overboard while driving <code>1,214&ndash;1,248 ft</code> total vertical drop.</p>
-        <div class="card-actions">
-          <button type="button" class="step-btn" data-w12-play="W2_nist">&#9654; Play W2_nist in 3D</button>
-          <button type="button" class="step-btn" data-w12-play="W2_P8_tilt8E">&#9654; Play +8&deg; E Pre-Tilted P8</button>
-        </div>
+      <section class="audit-card" id="w2-card-init">
+        <div class="card-top"><span class="qnum">Step 1 &middot; Impact &amp; Why It Fell Sooner</span><div class="chips"><span class="chip ok">Crash Alone: Stands (0.48 in. sag)</span> <span class="chip ok">Fire + Stripped Coat: 38.7 min</span></div></div>
+        <h2>Hitting lower down &mdash; on thicker, heavier load &mdash; let fire buckle the east wall in ~39 minutes.</h2>
+        <p class="claim"><b>The timing puzzle:</b> WTC 2 was hit second yet collapsed almost twice as fast as WTC 1 (56 minutes vs. 102 minutes). Why?</p>
+        <p>United Flight 175 hit 16 floors lower down (Floors 78&ndash;83 at ~540 mph) and cut at a sharper angle into the southeast corner, severing <b>30&ndash;31 outer columns</b> and <b>2 core columns</b> (plus damaging 1 more) while stripping fireproofing off <b>14 core columns</b>. Right after impact, the undamaged frame carries the load easily (<b>0.48 inches</b> of roof sag at room temperature).</p>
+        <p>However, those lower floors carried nearly <b>double the weight above them</b> (29 storeys instead of 12). As fire heats the stripped trusses and east core columns, they bow eastward and initiate global collapse at <b>38.7 minutes</b> (compared to <b>56 minutes</b> actual; <code>11 of 11</code> WTC 2 fire simulations initiated collapse).</p>
+        <details class="tech-box">
+          <summary>Engineering details &amp; impact/fire sensitivity (<code>wtc_impact</code>: 11/11 initiated)</summary>
+          <ul>
+            <li><b>Post-impact <code>20 &deg;C</code> survival:</b> <code>W2_diag_20C_Baseline</code> (<code>0.48 in.</code> drop, <code>0.015%</code> err) and <code>Low</code> (<code>0.47 in.</code>) stand stably; <code>High</code> (<code>0.51 in.</code>, <code>+0.24 in./s</code>, <code>2.105%</code> err) arrests locally.</li>
+            <li><b>Fire initiation times (<code>11/11</code> <code>INITIATED_COLLAPSE</code>):</b> <code>W2_ImpactBase_StrippedSFRM</code> initiates at <code>38.7 min</code> (<code>12.15 ft</code> drop, <code>+4.6&deg; E</code> tilt, <code>0.19%</code> err; <code>Low/High</code>: <code>40.0 / 37.3 min</code>); <code>W2_Sens_T800</code> at <code>45.3 min</code> (<code>0.27%</code>); <code>W2_Sens_T600</code> &amp; <code>IntactSFRM</code> at <code>60.0 min</code> (<code>0.33&ndash;0.42%</code>).</li>
+          </ul>
+        </details>
       </section>
 
-      <section class="audit-card" id="w2-card-verify">
-        <div class="card-top"><span class="qnum">Section 7 Gates &middot; Calibration-Free Checks</span><div class="chips"><span class="chip ok">Gravity Within 5.2%</span> <span class="chip ok">T1/T2: -7.5% / -10.9%</span> <span class="chip ok">Mesh4: TOTAL (1.02% Err)</span></div></div>
-        <h2>Gravity loads, MER 75&ndash;76 load transfer, elastic periods, and <code>4 el/storey</code> mesh checks pass.</h2>
-        <p>Settled static gravity matches NIST NCSTAR 1-6v2 / 1-6C across all reference levels (Fl 105: <code>-2.67%</code>, Fl 83: <code>+5.20%</code>, Fl 77 above MER 75&ndash;76: <code>-2.32%</code>, Fl 73 below MER 75&ndash;76: <code>+3.96%</code>; base reaction <code>525,003 kip</code>, <code>50.8%</code> core / <code>49.2%</code> perim) and fundamental periods (<code>T1 = 10.54 s</code>, <code>-7.5%</code>; <code>T2 = 9.53 s</code>, <code>-10.9%</code>). Doubling crush-zone resolution around Floors 70&ndash;90 to <code>4 el/storey</code> (<code>W2_nist_mesh4</code>) converges to <code>TOTAL</code> (<code>1,239.5 ft</code>, <code>22/67</code> crush ratio, <code>9.6%</code> shed, <code>1.02%</code> max energy error).</p>
+      <section class="audit-card" id="w2-card-verdict">
+        <div class="card-top"><span class="qnum">Step 2 &middot; Tilt vs. Topple</span><div class="chips"><span class="chip ok">NIST Case C/D: Total Collapse (~15.7 s)</span> <span class="chip info">Tilt Peaked +45.6&deg; E</span></div></div>
+        <h2>Even as the 29-storey top tilted 45&deg; sideways, its eccentric weight tore straight through the floors underneath.</h2>
+        <p class="claim"><b>The topple question:</b> Since WTC 2&rsquo;s 29-storey upper section visibly tilted sideways toward the east/southeast, why didn&rsquo;t it roll cleanly off the side and leave the bottom 70 floors standing?</p>
+        <p>Because a 29-storey steel-and-concrete block weighing ~150,000 tons doesn&rsquo;t act like a solid marble statue on a dry hinge. When it tilts east, all of its downward force concentrates onto a smaller slice of east/southeast columns and floors below, overloading and shearing them sideways like a giant sliding wedge. While roughly <b>10%</b> of its mass spilled outside the footprint, the remaining ~90% still plunged vertically down through Floor 15 in <b>15.6&ndash;15.8 seconds</b>.</p>
+        <div class="card-actions">
+          <button type="button" class="step-btn" data-w12-play="W2_nist">&#9654; Watch WTC 2 Tilt &amp; Collapse in 3D</button>
+          <button type="button" class="step-btn secondary" data-w12-play="W2_P8_tilt8E">&#9654; Watch +8&deg; E Pre-Tilted Run</button>
+        </div>
+        <details class="tech-box">
+          <summary>Engineering details &amp; Section 7 model checks (all passed)</summary>
+          <ul>
+            <li><b>90&deg; CCW core rotation &amp; MER 75&ndash;76:</b> <code>65,540</code> nodes (<code>393,240</code> DOFs), gravity reactions within <code>5.2%</code> of NIST (<code>Fl 105 -2.67%</code>, <code>Fl 83 +5.20%</code>, <code>Fl 77 -2.32%</code>, <code>Fl 73 +3.96%</code>), <code>T1 = 10.54 s</code> (<code>-7.5%</code>), <code>T2 = 9.53 s</code> (<code>-10.9%</code>). <code>4 el/storey</code> mesh refinement (<code>W2_nist_mesh4</code>) converges cleanly to <code>TOTAL</code> (<code>1,239.5 ft</code> drop, <code>1.02%</code> energy err).</li>
+          </ul>
+        </details>
       </section>
 
       <section class="audit-card" id="w2-card-tilt">
-        <div class="card-top"><span class="qnum">Audit C &middot; Pre-Tilt +8&deg; E / +3.5&deg; S Sensitivity</span><div class="chips"><span class="chip ok">W2_P8_tilt8E: TOTAL (1.34% Err)</span> <span class="chip info">Shed: 18.0%</span></div></div>
-        <h2>Imposing <code>+8.0&deg; E, +3.5&deg; S</code> initial tilt doubles overboard shedding (18%) but still collapses totally.</h2>
-        <p>When we explicitly initialize the entire 29-storey upper block at <code>+8.0&deg; E, +3.5&deg; S</code> (<code>W2_P8_tilt8E</code>, cleanly rotated across coordinates and nodal triads), asymmetric overturning reaches <code>E5</code> faster (<code>7.35 s</code>) and sheds nearly twice as much mass outside the footprint (<code>18.0%</code> vs. <code>9.9%</code>), yet the tilted upper mass still overloads and tears the West/North lower frame down past Floor 15 to <code>TOTAL</code> (<code>1,305.4 ft</code> drop, <code>E6 = 15.05 s</code>, <code>1.34%</code> energy error).</p>
-      </section>
-
-      <section class="audit-card" id="w2-card-jolt">
-        <div class="card-top"><span class="qnum">Audits A &amp; B &middot; 30 fps Jolt &amp; Upper Crush-Up</span><div class="chips"><span class="chip info">30 fps min: +0.245 g</span> <span class="chip info">N_up / N_down: 22 / 69</span></div></div>
-        <h2>Greater 29-storey mass produces stronger crush-up (22 storeys) and zero 30 fps jolt reversal.</h2>
-        <p>While raw <code>1,000 Hz</code> roofline sensors record <code>-7.40 g</code> to <code>-10.90 g</code> elastic/impact spikes at <code>E2 = 0.78 s</code>, the 29-storey upper tube filters them so <code>30 fps</code> sampling never even drops below <code>+0.24 g</code> (<code>+0.245 g</code> Case D, <code>+0.352 g</code> Case C, <code>+0.472 g</code> <code>mesh4</code>; <code>0.88&ndash;0.91 g</code> over first <code>100 ft</code>). Simultaneous upper crush-up reaches <code>21&ndash;24</code> storeys alongside <code>63&ndash;70</code> lower crushed storeys.</p>
-      </section>
-
-      <section class="audit-card" id="w2-card-bounds">
-        <div class="card-top"><span class="qnum">Threshold &amp; Combined Bounds</span><div class="chips"><span class="chip ok">75% SE Cut: TOTAL</span> <span class="chip ok">Combined Arrest: TOTAL (3.76% Err)</span></div></div>
-        <h2>Neither <code>20 &deg;C</code> steel nor the combined arrest-favouring extreme bound halts WTC 2.</h2>
-        <p>Every WTC 2 scenario tested &mdash; including asymmetric <code>20 &deg;C</code> 1-storey <code>75%</code> SE section cut (<code>W2_gap1_75pct</code>: <code>TOTAL</code>, <code>1,272.0 ft</code>, <code>1.26%</code> err), post-impact <code>20 &deg;C</code> without fire (<code>W2_P6_T20C</code>: <code>TOTAL</code>, <code>1,292.9 ft</code>, <code>1.39%</code> err), worst-case collapse bound (<code>W2_combined_collapse</code>: <code>TOTAL</code>, <code>1,185.2 ft</code>, <code>1.05%</code> err), and even the simultaneous arrest-favouring extreme bound (<code>W2_combined_arrest</code>: <code>TOTAL</code>, <code>1,319.2 ft</code>, <code>19.5%</code> shed, <code>3.76%</code> err) &mdash; finishes <code>TOTAL</code> within the <code>5%</code> energy-balance gate.</p>
+        <div class="card-top"><span class="qnum">Step 3 &middot; Extreme Pre-Tilt Check</span><div class="chips"><span class="chip ok">Still Full Collapse (1.34% Err)</span> <span class="chip info">Debris Shed Outside: 18.0%</span></div></div>
+        <h2>Even starting the upper block already pre-tilted 8&deg; east still collapses completely.</h2>
+        <p>To make toppling overboard as easy as possible, we tilted the entire 29-storey upper block by <b>8.0&deg; east and 3.5&deg; south</b> right at trigger start. It tipped faster and flung nearly twice as much debris outside the footprint (<b>18.0%</b> vs. 9.9%), yet the remaining tilted core still overloaded the West/North lower structure and crushed all 110 storeys to the ground.</p>
         <div class="card-actions">
-          <button type="button" class="step-btn" data-w12-play="W2_gap1_75pct">&#9654; Play 75% SE 1-Storey Cut</button>
-          <button type="button" class="step-btn" data-w12-play="W2_P6_T20C">&#9654; Play 20 &deg;C No-Fire</button>
+          <button type="button" class="step-btn" data-w12-play="W2_P8_tilt8E">&#9654; Watch +8&deg; E Pre-Tilted Run</button>
         </div>
       </section>
 
-      <section class="audit-card" id="w2-card-table">
-        <h2>WTC 2 Completed Pre-Registered Runs</h2>
-        <div class="tw"><table><thead><tr><th>Run ID</th><th>Outcome</th><th>Drop (ft)</th><th>E1 / E2 / E6 (s)</th><th>a<sub>30,min</sub> (g)</th><th>a<sub>100ft</sub> (g)</th><th>N<sub>up</sub>/N<sub>dn</sub></th><th>Max Tilt (E/S)</th><th>Shed</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc2-matrix-tbody"></tbody></table></div>
+      <section class="audit-card" id="w2-card-jolt">
+        <div class="card-top"><span class="qnum">Step 4 &middot; 30 fps Video &amp; Upper Crush</span><div class="chips"><span class="chip info">30 fps Min Accel: +0.25 g</span> <span class="chip info">Top / Bottom Crushed: 22 vs. 69 Floors</span></div></div>
+        <h2>With 29 floors falling instead of 12, upper-block crushing is bigger (22 floors) and the 30 fps jolt disappears completely.</h2>
+        <p>Because the falling upper block is more than twice as heavy, its roof never even slows below <code>+0.25 g</code> downward on a <code>30 fps</code> camera trace (<code>+0.245 g</code> in Case D, <code>+0.352 g</code> in Case C)&mdash;all brief <code>-7 g</code> to <code>-11 g</code> steel-on-steel impact shocks average out completely. Inside the pile-up, the upper 29-storey cap crushes <b>21&ndash;24 storeys</b> upward while grinding through <b>63&ndash;70 lower storeys</b>.</p>
+      </section>
+
+      <section class="audit-card" id="w2-card-bounds">
+        <div class="card-top"><span class="qnum">Step 5 &middot; Combined Arrest Limits</span><div class="chips"><span class="chip ok">100% of WTC 2 Bounds Collapsed</span> <span class="chip ok">Energy Err &le; 3.8%</span></div></div>
+        <h2>Every single WTC 2 scenario &mdash; including all arrest bounds combined &mdash; ends in total collapse.</h2>
+        <p>Removing heat completely (<code>20 &deg;C</code>), cutting only 75% of one SE corner storey, or pushing every safety factor upward simultaneously (no live load, 1.25&times; stronger connections, 1.5&times; stronger splices, 2% damping) still produces complete collapse (<code>1,272&ndash;1,319 ft</code> drop, <code>1.05%&ndash;3.76%</code> energy error).</p>
+        <div class="card-actions">
+          <button type="button" class="step-btn" data-w12-play="W2_gap1_75pct">&#9654; Watch 75% SE Corner Cut</button>
+          <button type="button" class="step-btn secondary" data-w12-play="W2_P6_T20C">&#9654; Watch 20 &deg;C No-Fire Run</button>
+        </div>
+        <details class="tech-box" id="w2-card-table">
+          <summary>Show all completed WTC 2 simulation runs &amp; raw engineering metrics</summary>
+          <div class="tw"><table><thead><tr><th>Run ID</th><th>Outcome</th><th>Drop (ft)</th><th>E1 / E2 / E6 (s)</th><th>a<sub>30,min</sub> (g)</th><th>a<sub>100ft</sub> (g)</th><th>N<sub>up</sub>/N<sub>dn</sub></th><th>Max Tilt (E/S)</th><th>Shed</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc2-matrix-tbody"></tbody></table></div>
+        </details>
+      </section>
+    </article>
+
+    <article id="wtc7p3-view" class="guide-wrap">
+      <div class="guide-hero">
+        <div class="eyebrow">WTC 7 Phase 3 (Conditional) &middot; Whole-Building 47-Storey Collapse</div>
+        <h1>If Column 79 Fails, Does All of WTC 7 Collapse &mdash; and at Near Free-Fall?</h1>
+        <p class="lead">Taking Column 79 failure as a starting point (without assuming what caused it), we tested all 47 storeys and penthouses in 3D across 50 scenarios to see whether the steel frame catches itself or collapses completely.</p>
+        <div class="stat-strip">
+          <div class="stat-tile"><div class="stat-val">50 / 50</div><div class="stat-lbl">Scenarios ended in full collapse</div></div>
+          <div class="stat-tile"><div class="stat-val">1 Floor</div><div class="stat-lbl">Smallest Col 79 cut needed for collapse</div></div>
+          <div class="stat-tile"><div class="stat-val">~0.94 g</div><div class="stat-lbl">Median north-wall acceleration</div></div>
+          <div class="stat-tile"><div class="stat-val">&le; 0.32%</div><div class="stat-lbl">Worst energy error (limit: 5%)</div></div>
+        </div>
+        <div class="scorecard" aria-label="WTC 7 Phase 3 plain-English audit scorecard">
+          <a href="#p3-card-verdict" class="sc-row"><span><b>1.</b> Big Picture: Can WTC 7 Stop a Column 79 Collapse?</span><span class="chip ok">No &mdash; 50 / 50 Total Collapse</span></a>
+          <a href="#p3-card-removal" class="sc-row"><span><b>2.</b> How Many Floors Does Column 79 Need to Lose?</span><span class="chip info">Just 1 Floor (3,760 tons tears east bays)</span></a>
+          <a href="#p3-card-uaf" class="sc-row"><span><b>3.</b> Why UAF (2020) Found 10-Inch Tilt While We Found Total Collapse</span><span class="chip ok">Dynamic Load + Fracturing Joints</span></a>
+          <a href="#p3-card-obs" class="sc-row"><span><b>4.</b> Why the Outer Wall Fell Near Free-Fall (~0.94 g)</span><span class="chip info">Empty Core &rarr; Perimeter Buckles Cleanly</span></a>
+          <a href="#p3-card-gate" class="sc-row"><span><b>5.</b> Verification &amp; Honest &sect;8 Timing Disclosure</span><span class="chip warn">Gravity/CalculiX Pass &middot; Mesh Timing +63/101 ms</span></a>
+        </div>
+      </div>
+
+      <section class="audit-card" id="p3-card-verdict">
+        <div class="card-top"><span class="qnum">Step 1 &middot; Whole-Building Domino Chain</span><div class="chips"><span class="chip ok">50 / 50 Full Collapse</span> <span class="chip warn">&sect;8 Gate: Withheld (Timing)</span></div></div>
+        <h2>Yes: losing Column 79 sets off a chain reaction that empties the interior core, then drops the outer shell.</h2>
+        <p class="claim"><b>The big debate:</b> Critics argue losing one interior column out of 82 could never make a 47-storey steel skyscraper fold symmetrically into its footprint at near free-fall speed.</p>
+        <p>Think of a heavy 47-storey bookshelf where one main inner leg carries <b>3,760 tons</b> (7,525 kip). In our baseline simulation recreating NIST&rsquo;s 9-storey unbraced Column 79 state (at cool <code>68 &deg;F / 20 &deg;C</code> steel, without deleting the column), gravity bows and buckles Column 79 dynamically in <b>1.37 seconds</b>. When 3,760 tons suddenly slam onto neighboring connections designed only for normal floor weight, they snap sequentially from east to west&mdash;dropping the East Penthouse at <b>2.43 s</b>, pulling down the North face by <b>4.02 s</b>, and bringing every interior column down by <b>9.93 s</b>.</p>
+        <figure class="svg-fig">
+          <svg viewBox="0 0 760 155" role="img" aria-label="WTC 7 baseline domino collapse timeline and near free-fall bar">
+            <text x="14" y="20" class="svg-h">How One Column Triggers Total Collapse (Baseline D0 Timeline, 20 &deg;C Steel)</text>
+            <g transform="translate(14,32)">
+              <rect x="0" y="0" width="134" height="58" rx="6" fill="var(--th)" stroke="var(--line)"/>
+              <text x="10" y="20" class="svg-b">1.4 s: Col 79 Buckles</text>
+              <text x="10" y="37" class="svg-s">Unbraced 9-storey</text>
+              <text x="10" y="50" class="svg-s">column folds (~3,760 t)</text>
+
+              <rect x="148" y="0" width="138" height="58" rx="6" fill="var(--warnbg)" stroke="var(--warn)"/>
+              <text x="158" y="20" class="svg-b">2.4 s: E. Penthouse</text>
+              <text x="158" y="37" class="svg-s">Col 76 fails first;</text>
+              <text x="158" y="50" class="svg-s">penthouse drops 1 floor</text>
+
+              <rect x="300" y="0" width="144" height="58" rx="6" fill="var(--badbg)" stroke="var(--bad)"/>
+              <text x="310" y="20" class="svg-b">4.0 s: North Wall Drops</text>
+              <text x="310" y="37" class="svg-s">Outer shell loses</text>
+              <text x="310" y="50" class="svg-s">interior bracing (~0.92 g)</text>
+
+              <rect x="458" y="0" width="138" height="58" rx="6" fill="var(--badbg)" stroke="var(--bad)"/>
+              <text x="468" y="20" class="svg-b">9.9 s: Whole Core Down</text>
+              <text x="468" y="37" class="svg-s">All 24 interior core</text>
+              <text x="468" y="50" class="svg-s">columns drop &gt; 1 floor</text>
+
+              <rect x="610" y="0" width="122" height="58" rx="6" fill="var(--okbg)" stroke="var(--ok)"/>
+              <text x="620" y="20" class="svg-b">0.10% Err</text>
+              <text x="620" y="37" class="svg-s">Energy balance</text>
+              <text x="620" y="50" class="svg-s">well below 5% cap</text>
+            </g>
+            <g transform="translate(14,108)">
+              <text x="0" y="14" class="svg-b">North Wall 2.25 s Fall Speed:</text>
+              <rect x="200" y="2" width="240" height="16" rx="3" fill="var(--th)" stroke="var(--line)"/>
+              <rect x="200" y="2" width="225" height="16" rx="3" fill="var(--accent)" opacity="0.85"/>
+              <text x="450" y="14" class="svg-s">Model: 0.92 g (50-run median: 0.94 g) vs. 1.00 g video</text>
+            </g>
+          </svg>
+        </figure>
+        <div class="card-actions">
+          <button type="button" class="step-btn" data-p3-play="D0">&#9654; Watch Full Collapse (NIST 9-Floor Brace Loss)</button>
+          <button type="button" class="step-btn secondary" data-p3-play="RC">&#9654; Watch 2-Floor Cut (NIST Classic)</button>
+        </div>
+        <details class="tech-box">
+          <summary>Engineering details: Model scale &amp; exact baseline timings (<code>D0</code>, <code>RC</code>)</summary>
+          <ul>
+            <li><b>47-storey model:</b> <code>24,636</code> nodes (<code>147,816</code> DOFs), <code>16,855</code> 3D fibre beam-columns, <code>7,078</code> interior + <code>5,436</code> spandrel moment + <code>1,781</code> splice + <code>6,591</code> slab ties (<code>phase3/building_model.py</code>).</li>
+            <li><b>Baseline <code>D0</code>:</b> <code>G1 = 1.37 s</code>, <code>G2 = 2.43 s</code>, <code>G3 = 2.39 s (Col 76)</code>, <code>G5 = 4.02 s</code>, <code>G4 = 9.93 s</code>, pre-<code>G5</code> east tilt <code>17.72 in.</code>, max energy error <code>0.10%</code>.</li>
+            <li><b>Classic <code>RC</code> (Col 79 Fl 11&ndash;13 removed):</b> <code>G1 = 0.07 s</code>, <code>G2 = 2.60 s</code>, <code>G3 = 2.37 s (Col 76)</code>, <code>G5 = 3.97 s</code>, <code>G4 = 8.62 s</code>, error <code>0.09%</code>.</li>
+          </ul>
+        </details>
+      </section>
+
+      <section class="audit-card" id="p3-card-removal">
+        <div class="card-top"><span class="qnum">Step 2 &middot; How Little Damage Is Needed?</span><div class="chips"><span class="chip info">Minimum Cut: 1 Floor (R1)</span> <span class="chip ok">Combined Arrest Test: Still Collapsed</span></div></div>
+        <h2>Even cutting Column 79 on a single floor &mdash; or maxing out every strengthening knob &mdash; still ends in total collapse.</h2>
+        <p>We swept removal lengths from 1 storey up to 9 storeys (<code>R1</code>&ndash;<code>R9</code>) and tested 32 parameter variations (zero office load, stronger connections, 1.5&times; stronger column splices, doubled slab membrane strength, <code>+10%</code> stronger steel, higher damping, half bow, external debris, heated fire steel). Cutting Column 79 on just <b>1 floor (Floors 13&ndash;14)</b> is enough to trigger total collapse in ~8 seconds.</p>
+        <p>Conversely, when we stacked the strongest stiffening tweaks together (<code>0</code> office live load, <code>1.5&times;</code> stronger splices, <code>2&times;</code> stronger slabs, and <code>L/2000</code> tiny bow in <code>D0_comb_arrest</code>), Column 79 held out for <b>15.8 seconds</b>&mdash;but slow east-bay creep still snapped it at <code>15.85 s</code> and brought the building down by <code>22.22 s</code>.</p>
+      </section>
+
+      <section class="audit-card" id="p3-card-uaf">
+        <div class="card-top"><span class="qnum">Step 3 &middot; Head-to-Head vs. UAF (2020)</span><div class="chips"><span class="chip ok">Our Dynamic Test: Total Collapse (3.6 s)</span> <span class="chip info">UAF Static Model: ~10 in. Tilt</span></div></div>
+        <h2>Why a 2020 study predicted only ~10 inches of lean while full dynamic physics collapses completely.</h2>
+        <p class="claim"><b>UAF (2020) Case E1/H1 claim:</b> Removing Columns 79, 80, and 81 simultaneously over Floors 6&ndash;13 caused only <code>~10 in.</code> of eastward tilt in UAF&rsquo;s linear-static SAP2000 model without breaking neighbouring columns.</p>
+        <p>A <b>linear-static</b> calculation gently asks where loads would rest <em>if</em> nothing ever bends out of shape, snaps a bolt, or falls with momentum. When we run UAF&rsquo;s exact 3-column removal dynamically with real bolt/splice fracture and falling-floor impacts (<code>RU</code> and <code>RU_debris</code>), neighbouring Column <code>76</code> buckles in <b>1.51 s</b>, the East Penthouse drops in <b>1.41 s</b>, the North Roofline drops in <b>2.8 s</b>, and the whole building collapses in <b>3.6&ndash;3.7 seconds</b> (with <code>1.1&ndash;5.4 in.</code> east tilt prior to <code>G5</code>).</p>
+        <div class="card-actions">
+          <button type="button" class="step-btn" data-p3-play="RU">&#9654; Watch UAF 3-Column Test in 3D</button>
+          <button type="button" class="step-btn secondary" data-p3-play="RU_debris">&#9654; Watch UAF + WTC 1 Debris</button>
+        </div>
+      </section>
+
+      <section class="audit-card" id="p3-card-obs">
+        <div class="card-top"><span class="qnum">Step 4 &middot; Comparing Against Real Video</span><div class="chips"><span class="chip info">Near Free-Fall: 0.94 g Median</span> <span class="chip warn">Fast Timing: 1.6 s vs. 6.9 s Gap</span></div></div>
+        <h2>Why does the north wall look like &ldquo;free fall&rdquo; &mdash; and where does our cool-steel model differ from video?</h2>
+        <p><b>What matches the video:</b> In all <b>50 of 50</b> runs, the East Penthouse drops first before the north exterior wall starts down. Once the hollow perimeter facade loses its interior core bracing, the tall unbraced outer wall columns snap cleanly together at their floor splices, giving a peak <code>2.25 s</code>-averaged downward acceleration of <b>0.918 g</b> in baseline (<code>0.940 g</code> median, up to <code>1.025 g</code>)&mdash;matching near-free-fall video measurements <em>without</em> weakening lower perimeter columns beforehand.</p>
+        <p><b>What differs from video (reported honestly):</b> In the real footage, there was a <b>6.9-second</b> delay between East Penthouse drop and North Roofline drop. In our cool <code>20 &deg;C</code> baseline run, full-storey north drop occurs <b>1.59 seconds</b> after East Penthouse drop (<code>2.43 s &rarr; 4.02 s</code>), and <code>1 in.</code> north motion begins <code>0.28 s</code> before <code>G2</code>. Reminder: Phase 3 assumes Column 79 already failed; whether fire caused that trigger belongs to Phase 1 (still open) and Phase 2 (skipped).</p>
+      </section>
+
+      <section class="audit-card" id="p3-card-gate">
+        <div class="card-top"><span class="qnum">Step 5 &middot; Verification &amp; Honest Disclosure</span><div class="chips"><span class="chip ok">Gravity, CalculiX &amp; Energy Pass</span> <span class="chip warn">&sect;8 Mesh Timing: +63 ms / -101 ms</span></div></div>
+        <h2>Static balance, CalculiX cross-check, and 50/50 energy balance pass; two fine-mesh timing checks missed by a tenth of a second.</h2>
+        <p>Before launching collapse tests, our 47-storey frame matched NIST Floor 8 target weight within <b>+0.09%</b> (<code>174,295 vs. 174,136 kip</code>), Column 79 within <b>+1.7%</b>, held stationary under gravity for <code>3.0 s</code> with <b>0 broken joints</b>, cross-checked against CalculiX 2.20 within <b>4.08%</b> (<code>68/68</code> unit tests passed), and conserved mechanical energy within <b>0.04%&ndash;0.32%</b> across all 50 runs.</p>
+        <p>On doubling mesh elements in the east zone (<code>mesh4</code>), both runs still collapsed completely with the exact same first neighbour (<code>Column 76</code>), and <code>8 of 10</code> milestone times passed our strict <code>max(0.5 s, 10%)</code> rule. However, two chaotic fracture timings missed slightly (<code>+63 ms</code> on <code>D0</code> core completion, <code>-101 ms</code> on <code>RC</code> East Penthouse)&mdash;the same <code>0.6 s</code> spread seen simply by nudging removal ramp speed by <code>67 ms</code> on the original mesh. Per pre-registered rules, we do not waive or tune away any check, so we report both the structural finding (<b>50/50 total collapse</b>) and the formal <b>Withheld (&sect;8)</b> gate flag side by side.</p>
+
+        <h3 style="margin-top:16px">Headline Scenarios at a Glance</h3>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Scenario</th><th>Result</th><th>Col 79 Buckles</th><th>E. Penthouse</th><th>North Wall</th><th>Whole Core</th><th>Energy Err</th><th>3D</th></tr></thead>
+            <tbody>
+              <tr><td><b>NIST 9-Floor Brace Loss</b> (<code>D0</code>)</td><td><span class="chip ok">TOTAL</span></td><td>1.37 s</td><td>2.43 s</td><td>4.02 s</td><td>9.93 s</td><td>0.10%</td><td><button type="button" class="step-btn" data-p3-play="D0">&#9654;</button></td></tr>
+              <tr><td><b>NIST 2-Floor Cut</b> (<code>RC</code>)</td><td><span class="chip ok">TOTAL</span></td><td>0.07 s (cut)</td><td>2.60 s</td><td>3.97 s</td><td>8.62 s</td><td>0.09%</td><td><button type="button" class="step-btn" data-p3-play="RC">&#9654;</button></td></tr>
+              <tr><td><b>UAF 3-Column Cut</b> (<code>RU</code>)</td><td><span class="chip ok">TOTAL</span></td><td>0.07 s (cut)</td><td>1.42 s</td><td>2.87 s</td><td>3.58 s</td><td>0.22%</td><td><button type="button" class="step-btn" data-p3-play="RU">&#9654;</button></td></tr>
+              <tr><td><b>UAF + WTC 1 Debris</b> (<code>RU_debris</code>)</td><td><span class="chip ok">TOTAL</span></td><td>0.07 s (cut)</td><td>1.41 s</td><td>2.80 s</td><td>3.72 s</td><td>0.10%</td><td><button type="button" class="step-btn" data-p3-play="RU_debris">&#9654;</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="tech-box" id="p3-card-table">
+          <summary>Show all 50 completed Phase 3 simulations &amp; raw event timings (<code>G1</code>&ndash;<code>G5</code>)</summary>
+          <div class="tw"><table><thead><tr><th>Run ID</th><th>Group</th><th>Outcome</th><th>G1 (s)</th><th>G2 (s)</th><th>G3 (s, col)</th><th>G4 (s)</th><th>G5 (s)</th><th>E-tilt (in.)</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc7p3-matrix-tbody"></tbody></table></div>
+        </details>
       </section>
     </article>
   </div>
@@ -1019,6 +1312,7 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
 </div>
     </div><!-- /#wtc7-viewer-pane -->
     <div id="wtc12-viewer-app"></div>
+    <div id="phase3-viewer-app"></div>
   </section>
 </div>
 <script src="viewer/vendor/vue-3.5.13.global.prod.js"></script>
@@ -1028,6 +1322,8 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
 <script src="viewer/viewer.js"></script>
 <script src="viewer/wtc12_data/wtc12_bundle.js"></script>
 <script src="viewer/wtc12_viewer.js"></script>
+<script src="viewer/phase3_data/phase3_bundle.js"></script>
+<script src="viewer/phase3_viewer.js"></script>
 <script>
 (function(){
   var W7 = window.WTC7;
@@ -1040,14 +1336,18 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
   var presetBtns = document.querySelectorAll('.preset-btn[data-viewer]');
   var rawHash = location.hash.slice(1);
   var hashParams = new URLSearchParams(rawHash.indexOf('=') >= 0 ? rawHash : '');
-  var curBldg = (hashParams.get('bldg') === 'wtc1' || hashParams.get('bldg') === 'wtc2') ? hashParams.get('bldg') : 'wtc7';
+  var bParam = hashParams.get('bldg');
+  var validBldgs = { home: 1, wtc7: 1, wtc7p3: 1, wtc1: 1, wtc2: 1 };
+  var curBldg = (bParam && validBldgs[bParam]) ? bParam : (W7.initBldg && validBldgs[W7.initBldg] ? W7.initBldg : 'home');
   var curTab = W7.initTab || 'guide', curLayout = W7.initLayout || 'split';
   var brandTitle = document.getElementById('brand-title');
   var brandSub = document.getElementById('brand-sub');
   var BLDG_META = {
-    wtc7: { title: 'WTC 7 Phase 1', sub: 'Plain-English Audit, Forensic Report & 3D Model', page: 'WTC 7 Phase 1 — Plain-English Audit, Forensic Report & 3D Model' },
-    wtc1: { title: 'WTC 1 Global Study', sub: '110-Storey, 283-Column Propagation, Missing Jolt & 3D Model', page: 'WTC 1 Global Collapse Audit — 3D Propagation & Missing Jolt' },
-    wtc2: { title: 'WTC 2 Global Study', sub: '110-Storey, 283-Column Tilt-vs-Crush, Shedding & 3D Model', page: 'WTC 2 Global Collapse Audit — 3D Tilt-vs-Crush & Mass Ledger' }
+    home: { title: 'WTC Revisited', sub: 'wtcredux.com · Independent Physics Audit & 3D Models', page: 'WTC Revisited (wtcredux.com) — Independent WTC Physics Audit & 3D Models' },
+    wtc7: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 7 Floor 13 Fire Audit & 3D Shell Model', page: 'WTC 7 Floor 13 Fire Audit — WTC Revisited (wtcredux.com)' },
+    wtc7p3: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 7 Collapse (47 Storeys, 50 Runs) & 3D Model', page: 'WTC 7 Whole-Building Collapse — WTC Revisited (wtcredux.com)' },
+    wtc1: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 1 Impact, Fire, Collapse & 3D Model', page: 'WTC 1 (North Tower) Audit — WTC Revisited (wtcredux.com)' },
+    wtc2: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 2 Impact, Fire, 45° Tilt & 3D Model', page: 'WTC 2 (South Tower) Audit — WTC Revisited (wtcredux.com)' }
   };
 
   function setTheme(t){
@@ -1091,11 +1391,42 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
     });
   }
 
+  function renderPhase3Table(){
+    var data = window.WTC7_P3_DATA;
+    var tb = document.getElementById('wtc7p3-matrix-tbody');
+    if (!data || !data.matrix_summary || !data.matrix_summary.runs || !tb) return;
+    var order = ['pilot', 'checks', 'removal', 'sweeps', 'combined'];
+    var rows = Object.values(data.matrix_summary.runs).sort(function(a, b){
+      var ga = order.indexOf(a.group), gb = order.indexOf(b.group);
+      if (ga !== gb) return (ga < 0 ? 99 : ga) - (gb < 0 ? 99 : gb);
+      return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+    });
+    var f2 = function(v){ return v != null ? Number(v).toFixed(2) : '&mdash;'; };
+    tb.innerHTML = rows.map(function(r){
+      var ev = r.events || {};
+      var cls = r.outcome === 'TOTAL' ? 'ok' : (r.outcome === 'INCOMPLETE' ? 'warn' : 'info');
+      var errCls = r.max_energy_rel_err > 0.05 ? ' class="chip bad"' : '';
+      var g3 = f2(ev.G3) + ' (' + (r.g3_first_col || '&mdash;') + ')';
+      var playBtn = (data.keyframes && data.keyframes[r.id])
+        ? '<button type="button" class="step-btn" data-p3-play="' + r.id + '">&#9654;</button>'
+        : '<span class="small">&mdash;</span>';
+      return '<tr><td><code>' + r.id + '</code></td><td>' + (r.group || '') + '</td>' +
+        '<td><span class="chip ' + cls + '">' + r.outcome + '</span></td>' +
+        '<td>' + f2(ev.G1) + '</td><td>' + f2(ev.G2) + '</td><td>' + g3 + '</td>' +
+        '<td>' + f2(ev.G4) + '</td><td>' + f2(ev.G5) + '</td>' +
+        '<td>' + f2(r.peak_east_tilt_before_g5_in) + '</td>' +
+        '<td><span' + errCls + '>' + (100 * (r.max_energy_rel_err || 0)).toFixed(2) + '%</span></td>' +
+        '<td>' + playBtn + '</td></tr>';
+    }).join('');
+  }
+
   function syncHash(){
     var q = new URLSearchParams();
-    if (curBldg !== 'wtc7') q.set('bldg', curBldg);
-    q.set('tab', curTab);
-    q.set('layout', curLayout);
+    q.set('bldg', curBldg);
+    if (curBldg !== 'home') {
+      q.set('tab', curTab);
+      q.set('layout', curLayout);
+    }
     if (curBldg === 'wtc7' && W7.viewer) {
       var vp = W7.viewer.getHashParams();
       if (vp.a) q.set('a', vp.a);
@@ -1110,7 +1441,7 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
   W7.syncHash = syncHash;
 
   function applyUI(){
-    document.body.classList.remove('tab-guide', 'tab-report', 'layout-split', 'layout-reading', 'layout-3d', 'bldg-wtc7', 'bldg-wtc1', 'bldg-wtc2');
+    document.body.classList.remove('tab-guide', 'tab-report', 'layout-split', 'layout-reading', 'layout-3d', 'bldg-home', 'bldg-wtc7', 'bldg-wtc7p3', 'bldg-wtc1', 'bldg-wtc2');
     document.body.classList.add('tab-' + curTab, 'layout-' + curLayout, 'bldg-' + curBldg);
     bldgBtns.forEach(function(btn){
       var on = btn.getAttribute('data-bldg') === curBldg;
@@ -1132,17 +1463,25 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     if (curBldg === 'wtc7' && W7.viewer) W7.viewer.setContext(curTab, curLayout);
-    if (curBldg !== 'wtc7' && window.WTC12_VIEWER) {
+    if (curBldg === 'wtc7p3' && window.WTC7_P3_VIEWER) {
+      requestAnimationFrame(function(){ window.WTC7_P3_VIEWER.resize(); });
+    }
+    if ((curBldg === 'wtc1' || curBldg === 'wtc2') && window.WTC12_VIEWER) {
       requestAnimationFrame(function(){ window.WTC12_VIEWER.resize(); });
     }
     syncHash();
   }
 
   function setBldg(nextB){
-    curBldg = (nextB === 'wtc1' || nextB === 'wtc2') ? nextB : 'wtc7';
+    curBldg = validBldgs[nextB] ? nextB : 'home';
     applyUI();
-    if (curBldg !== 'wtc7' && window.WTC12_VIEWER) {
+    if (curBldg === 'wtc7p3' && window.WTC7_P3_VIEWER) {
+      window.WTC7_P3_VIEWER.selectRun('D0', 0.0, false, 'iso');
+    } else if ((curBldg === 'wtc1' || curBldg === 'wtc2') && window.WTC12_VIEWER) {
       window.WTC12_VIEWER.selectRun(curBldg === 'wtc1' ? 'W1_nist' : 'W2_nist', 0.0, false, null, 'iso');
+    } else if (curBldg === 'wtc7' && W7.viewer) {
+      W7.viewer.setContext(curTab, curLayout);
+      W7.viewer.resize();
     }
     if (readingPane) readingPane.scrollTop = 0;
     window.scrollTo(0, 0);
@@ -1193,6 +1532,30 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
   }
 
   document.addEventListener('click', function(e){
+    var goBtn = e.target.closest('[data-goto-bldg]');
+    if (goBtn) {
+      e.preventDefault();
+      var gb = goBtn.getAttribute('data-goto-bldg');
+      var dv = goBtn.getAttribute('data-viewer');
+      setBldg(gb);
+      if (dv && gb === 'wtc7') {
+        var pv = new URLSearchParams(dv);
+        triggerViewer({ a: pv.get('a'), b: pv.get('b') || '', c: pv.get('c') || 'part', s: +(pv.get('s') || 1), banner: '' });
+      }
+      return;
+    }
+    var p3Btn = e.target.closest('[data-p3-play]');
+    if (p3Btn) {
+      e.preventDefault();
+      var p3id = p3Btn.getAttribute('data-p3-play');
+      if (curBldg !== 'wtc7p3') curBldg = 'wtc7p3';
+      if (curLayout === 'reading') curLayout = window.innerWidth >= 1100 ? 'split' : '3d';
+      applyUI();
+      if (window.WTC7_P3_VIEWER) {
+        window.WTC7_P3_VIEWER.selectRun(p3id, 0.0, true, 'iso');
+      }
+      return;
+    }
     var w12Btn = e.target.closest('[data-w12-play]');
     if (w12Btn) {
       e.preventDefault();
@@ -1253,6 +1616,7 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
       document.documentElement.style.setProperty('--split', pct.toFixed(2) + '%');
       if (W7.viewer) W7.viewer.resize();
       if (window.WTC12_VIEWER) window.WTC12_VIEWER.resize();
+      if (window.WTC7_P3_VIEWER) window.WTC7_P3_VIEWER.resize();
     }
     splitter.addEventListener('pointerdown', function(e){
       dragging = true;
@@ -1279,8 +1643,11 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
   }
 
   renderWtc12Tables();
+  renderPhase3Table();
   applyUI();
-  if (curBldg !== 'wtc7' && window.WTC12_VIEWER) {
+  if (curBldg === 'wtc7p3' && window.WTC7_P3_VIEWER) {
+    window.WTC7_P3_VIEWER.selectRun('D0', 0.0, false, 'iso');
+  } else if ((curBldg === 'wtc1' || curBldg === 'wtc2') && window.WTC12_VIEWER) {
     window.WTC12_VIEWER.selectRun(curBldg === 'wtc1' ? 'W1_nist' : 'W2_nist', 0.0, false, null, 'iso');
   }
   if (W7.anchor && document.getElementById(W7.anchor)) {

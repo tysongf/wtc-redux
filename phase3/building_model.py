@@ -78,6 +78,17 @@ def grouped_w_section(name: str, shape_name: str, mult: float) -> xfe.BeamSectio
                            depth=base.depth, width=base.width * mult)
 
 
+def composite_floor_section(name: str, shape_name: str, mult: float = 1.0) -> xfe.BeamSection:
+    """Floor girder/beam section with composite slab lateral-torsional bracing (keeps steel A, Ix, Mp_x)."""
+    base = xfe.w_beam_section(name + "_1", shape_name)
+    scale_y = math.sqrt(0.5 * base.Ix / max(base.Iy, 1.0))
+    yf = base.yf[:12] * scale_y
+    return xfe.BeamSection(
+        name, yf, base.zf[:12], base.Af[:12] * mult, 0.5 * base.Ix * mult,
+        depth=base.depth, width=base.width * mult,
+    )
+
+
 def _point_in_poly(pts: np.ndarray, poly: np.ndarray) -> np.ndarray:
     """Vectorized ray-casting point-in-polygon for pts (N, 2) inside closed polygon poly (M, 2)."""
     x, y = pts[:, 0], pts[:, 1]
@@ -459,7 +470,7 @@ def _interior_girder_specs(fl: int) -> list[tuple[str, str, str, float, str, str
         # Main Roof framing (Cantor S-14, reinforced under East Penthouse per NCSTAR 1-9 §2.4.2)
         heavy_core = "W24X76"
         ns_core = "W21X50"
-    elif fl in (5, 7, 21, 22, 23, 46):
+    elif fl in (2, 3, 4, 5, 7, 21, 22, 23, 46):
         heavy_core = "W30X116"
         ns_core = "W24X62"
     else:
@@ -502,7 +513,8 @@ def _interior_girder_specs(fl: int) -> list[tuple[str, str, str, float, str, str
     # Note: on Floor 6 double-height mechanical space, east floor framing has openings around 79-80 (1-9 §2.4.2)
     if fl != 6:
         # North-South line: 44 -> 79 -> 80 -> 81 -> 26
-        girders.append(("44", "79", "W33X130", 1.0, "STP_EXT", "STC_79_81"))    # A2001!
+        a2001_sh = "W36X300" if fl == 5 else ("W36X230" if fl in (2, 3, 4, 7) else "W33X130")
+        girders.append(("44", "79", a2001_sh, 1.0, "STP_EXT", "STC_79_81"))    # A2001!
         girders.append(("79", "80", "W27X94",  1.0, "H5_W27",  "H5_W27"))       # A2002
         girders.append(("80", "81", "W24X62",  1.0, "H4_CORE", "H4_CORE"))      # B2002
         girders.append(("81", "26", "W27X84",  1.0, "STC_79_81", "STP_EXT"))    # B2011
@@ -522,11 +534,12 @@ def _interior_girder_specs(fl: int) -> list[tuple[str, str, str, float, str, str
         # Note: beams at Cols 41 & 39 frame into Girder A2001 (44-79 midspan) and beams at Col 29 frame into
         # Girder B2011 (81-26 midspan), handled in the secondary girder-supported beam pass below;
         # here are the direct column-to-column bands:
+        east_sh = "W27X84" if fl in (2, 3, 4, 5, 7) else "W24X55"
         east_bands = [
-            ("79", "37", "W24X55", 2.5),
-            ("80", "35", "W24X55", 1.5),
-            ("80", "33", "W24X55", 2.0),
-            ("81", "31", "W24X55", 2.0),
+            ("79", "37", east_sh, 2.5),
+            ("80", "35", east_sh, 1.5),
+            ("80", "33", east_sh, 2.0),
+            ("81", "31", east_sh, 2.0),
         ]
         for c_in, c_out, sh, mu in east_bands:
             girders.append((c_in, c_out, sh, mu, "F6_EAST", "STP_EXT"))
@@ -539,6 +552,7 @@ def _interior_girder_specs(fl: int) -> list[tuple[str, str, str, float, str, str
         def _n_wall(c_str: str) -> str:
             return f"{c_str}A" if (fl < 7 and c_str.isdigit() and 47 <= int(c_str) <= 53) else c_str
 
+        north_sh = "W27X84" if fl in (2, 3, 4, 5, 7) else "W24X55"
         north_pairs = [
             ("58", "56", 2.0), ("58", "55", 2.0),
             ("61", "54", 2.0), ("64", "53", 2.0), ("64", "52", 2.0),
@@ -553,14 +567,16 @@ def _interior_girder_specs(fl: int) -> list[tuple[str, str, str, float, str, str
                 elif c_in == "76": c_in = "E3" if fl >= 3 else None
                 elif c_in in ("64", "67", "70", "73") and fl < 3: c_in = None
             if c_in is not None:
-                girders.append((c_in, _n_wall(c_out), "W24X55", mu, "F6_EAST", "STP_EXT"))
+                girders.append((c_in, _n_wall(c_out), north_sh, mu, "F6_EAST", "STP_EXT"))
 
-    # 5. South tenant floor beam bands (Core South Row to South Wall, W16x26 / W16x31, E12/13)
-    sh_s = "W16X31" if fl in (21, 22, 23) else "W16X26"
+    # 5. South tenant floor beam bands (Core South Row to South Wall, W16x26 / W16x31, heavy W24x76 on Fl 2-5,7)
+    heavy_fl = fl in (2, 3, 4, 5, 7)
+    sh_s = "W24X76" if heavy_fl else ("W16X31" if fl in (21, 22, 23) else "W16X26")
+    sm_long = 2.0 if heavy_fl else 2.5
     south_pairs = [
-        ("60", "16", 2.0), ("60", "17", 2.0), ("63", "18", 2.5),
-        ("66", "19", 2.0), ("66", "20", 2.0), ("69", "21", 2.5),
-        ("72", "22", 2.0), ("72", "23", 2.0), ("75", "24", 2.5),
+        ("60", "16", sm_long), ("60", "17", sm_long), ("63", "18", 2.5),
+        ("66", "19", sm_long), ("66", "20", sm_long), ("69", "21", 2.5),
+        ("72", "22", sm_long), ("72", "23", sm_long), ("75", "24", 2.5),
         ("78" if fl >= 7 else "78A", "25", 2.5),
     ]
     for c_in, c_out, mu in south_pairs:
@@ -568,13 +584,13 @@ def _interior_girder_specs(fl: int) -> list[tuple[str, str, str, float, str, str
 
     # 6. West tenant floor beam bands (Core West Line 58, 59, 60 to West Wall 2..14A, E12/13)
     west_pairs = [
-        ("58" if fl >= 7 else "58C", "3", "W16X26", 2.0),
+        ("58" if fl >= 7 else "58C", "3", "W24X76" if heavy_fl else "W24X55", 2.5),
         ("58" if fl >= 7 else "58C", "5", "W30X99", 1.0),
-        ("59" if fl >= 7 else "58B", "7", "W16X26", 2.5),
-        ("59" if fl >= 7 else "58B", "9", "W16X26", 2.5),
-        ("60", "11", "W14X22", 2.5),
-        ("60", "13", "W14X22", 2.5),
-        ("60", "14A", "W14X22", 2.0),
+        ("59" if fl >= 7 else "58B", "7", "W24X76" if heavy_fl else "W16X26", 2.5),
+        ("59" if fl >= 7 else "58B", "9", "W24X76" if heavy_fl else "W16X26", 2.5),
+        ("60", "11", "W24X55" if heavy_fl else "W14X22", 2.5),
+        ("60", "13", "W24X55" if heavy_fl else "W14X22", 2.5),
+        ("60", "14A", "W24X55" if heavy_fl else "W14X22", 2.0),
     ]
     for c_in, c_out, sh_w, mu in west_pairs:
         girders.append((c_in, c_out, sh_w, mu, "F4_SOUTH", "STP_EXT"))
@@ -626,10 +642,19 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
 
     sec_cache: dict[str, str] = {}
 
-    def ensure_w_sec(shape_name: str, kind: str = "bare", pw: float = 0.0, pt: float = 0.0, mult: float = 1.0) -> str:
-        key = f"{shape_name}_{kind}_{pw:g}_{pt:g}_m{mult:g}"
+    def ensure_w_sec(
+        shape_name: str,
+        kind: str = "bare",
+        pw: float = 0.0,
+        pt: float = 0.0,
+        mult: float = 1.0,
+        floor_braced: bool = False,
+    ) -> str:
+        key = f"{shape_name}_{kind}_{pw:g}_{pt:g}_m{mult:g}{'_fb' if floor_braced else ''}"
         if key not in sec_cache:
-            if kind == "bare" and mult != 1.0:
+            if floor_braced and kind == "bare":
+                m.add_beam_section(composite_floor_section(key, shape_name, mult))
+            elif kind == "bare" and mult != 1.0:
                 m.add_beam_section(grouped_w_section(key, shape_name, mult))
             else:
                 m.add_beam_section(xfe.w_beam_section(key, shape_name, kind=kind, pw=pw, pt=pt))
@@ -739,13 +764,13 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
                 splice_names.append(f"sp_{cid}_F{fl_next}")
                 sp_na.append(n_upper_base)
                 sp_nb.append(n_top_seg)
-                sp_kt.append(4.0 * k_col)
-                sp_kc.append(8.0 * k_col)
-                sp_kv.append(3.0 * k_col)
+                sp_kt.append(2.0 * k_col)
+                sp_kc.append(4.0 * k_col)
+                sp_kv.append(2.0 * k_col)
                 sp_ncap.append(cfg.splice_scale * max(0.30 * ag * fy_pl, 600.0))
                 sp_vcap.append(cfg.splice_scale * max(0.25 * ag * fy_pl, 500.0))
                 sp_mp.append(cfg.splice_scale * 0.35 * fy_pl * z_est)
-                sp_kr.append(6.0 * 29000.0 * imax / H_TYP)
+                sp_kr.append(2.0 * 29000.0 * imin / H_TYP)
                 sp_tg.append(tg_col)
             else:
                 col_nodes_top[(cid, fl_next)] = n_top_seg
@@ -831,7 +856,7 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
                 continue
             face = cols[cA]["face"] if cols[cA]["face"] in ("north", "south", "east", "west") else "north"
             sh_wg, mp_wg = spandrel_section_spec(face, fl)
-            s_wg = ensure_w_sec(sh_wg)
+            s_wg = ensure_w_sec(sh_wg, floor_braced=True)
             sec_wg = m.beam_sections[m.sec_index[s_wg]]
             nColA, nColB = col_nodes_bot[(cA, fl)], col_nodes_bot[(cB, fl)]
             pA, pB = m._x[nColA][0], m._x[nColB][0]
@@ -886,7 +911,7 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
     j_e1, j_e2, j_kt, j_kc, j_kv, j_gap, j_wax, j_wlat, j_kr, j_ncap, j_vcap, j_tg = ([] for _ in range(12))
     joint_meta: list[dict] = []
 
-    sl_names, sl_na, sl_nb, sl_e1, sl_e2, sl_ncap, sl_vcap, sl_kt, sl_tg = ([] for _ in range(9))
+    sl_names, sl_na, sl_nb, sl_e1, sl_e2, sl_ncap, sl_vcap, sl_kt, sl_kc, sl_tg = ([] for _ in range(10))
     slab_meta: list[dict] = []
 
     # Track floor girder midspan & end nodes per (floor, key) so Floor k impacts Floor k-1 directly below!
@@ -916,7 +941,7 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
             e2 = np.cross([0.0, 0.0, 1.0], e1)
             e2 /= np.linalg.norm(e2)
 
-            s_key = ensure_w_sec(sh_name, mult=mult)
+            s_key = ensure_w_sec(sh_name, mult=mult, floor_braced=True)
             sec_g = m.beam_sections[m.sec_index[s_key]]
             in_east = (cA in east_heated_cols or cB in east_heated_cols)
             tg_fl = 2 if (in_east and 8 <= fl <= 13) else 0
@@ -935,8 +960,8 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
             floor_girder_nodes[fl][gkey] = chain
             floor_load_segments[fl].append((pA[:2].copy(), pB[:2].copy(), chain))
 
-            # Torsional roll restraint stiffness about e1
-            kr_roll = 4.0 * 11200.0 * max(sec_g.J, 1.0) / L_g
+            # Torsional roll restraint stiffness about e1 (modest web-tab/seat roll restraint)
+            kr_roll = 2500.0
 
             # End A and End B coupled 6-DOF connections (keep e3 = +Z upward at both ends!)
             for end_lbl, na_i, nb_i, col_i, other_i, ck_i, dir_i in (
@@ -974,15 +999,17 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
 
             # Composite slab in-plane membrane / WWF tie across the bay (NCSTAR 1-9A §2.3.1, scaled by T4)
             # Floor 5 (14-in. rebar + WT diaphragm) ~ 600 kip; Floor 7 (8-in. #5@6 transfer slab) ~ 450 kip; tenant WWF ~ 45 kip*mult
-            slab_base_cap = 600.0 if fl == 5 else (450.0 if fl == 7 else (250.0 if fl in (6, 8) else 45.0 * mult))
+            slab_base_cap = 600.0 if fl == 5 else (450.0 if fl == 7 else (250.0 if fl in (2, 3, 4, 6, 8) else 45.0 * mult))
+            slab_ccap = 3500.0 if fl == 5 else (2500.0 if fl == 7 else (2000.0 if fl in (2, 3, 4, 6, 8) else 1500.0))
             sl_names.append(f"slab_{cA}_{cB}_F{fl}")
             sl_na.append(nColB)
             sl_nb.append(nColA)
             sl_e1.append(e1)
             sl_e2.append(e2)
             sl_ncap.append(cfg.slab_scale * slab_base_cap)
-            sl_vcap.append(cfg.slab_scale * slab_base_cap)
+            sl_vcap.append(cfg.slab_scale * slab_ccap)
             sl_kt.append(2500.0 if fl in (5, 7) else 450.0 * mult)
+            sl_kc.append(6000.0 if fl in (5, 7) else 3000.0)
             sl_tg.append(tg_fl)
             slab_meta.append(dict(floor=fl, colA=cA, colB=cB, bay_col79=("79" in (cA, cB))))
 
@@ -995,8 +1022,6 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
             sec_specs.append((("44", "79"), "43", "W21X44", 1.5, True))   # NE beams into A2001 midspan!
             if c76_s and fl != 47:
                 sec_specs.append((tuple(sorted((c76_s, "79"))), "45", "W24X55", 2.5, True))   # N-S beams from 45 into 76-79!
-            if c77_s:
-                sec_specs.append((("77", "80"), "35", "W24X55", 1.0, False))  # Central-east tie into 77-80 midspan
             sec_specs.append((("26", "81"), "27", "W21X44", 1.5, False))  # SE beams into 81-26 midspan
 
         for g_pair, c_ext, sh_sec, mu_sec, in_b79 in sec_specs:
@@ -1010,7 +1035,7 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
             if L_s < 12.0:
                 continue
             e1_s = (pB_s - pA_s) / L_s
-            s_key_s = ensure_w_sec(sh_sec, mult=mu_sec)
+            s_key_s = ensure_w_sec(sh_sec, mult=mu_sec, floor_braced=True)
             sec_s = m.beam_sections[m.sec_index[s_key_s]]
             tg_s = 2 if (8 <= fl <= 13) else 0
             nL_s = int(m.add_nodes([pA_s])[0])
@@ -1021,7 +1046,7 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
             skey_id = (f"mid_{g_pair[0]}_{g_pair[1]}", c_ext)
             floor_girder_nodes[fl][skey_id] = ch_s
             floor_load_segments[fl].append((pA_s[:2].copy(), pB_s[:2].copy(), ch_s))
-            kr_s = 4.0 * 11200.0 * max(sec_s.J, 1.0) / L_s
+            kr_s = 2500.0
             diaph_s = 2.5 if fl in (5, 7) else (2.0 if fl in (2, 3, 4, 46, 48) else 1.0)
             for end_lbl, na_i, nb_i, ck_i, dir_i in (
                 ("A", nL_s, n_gmid, "F6_EAST", e1_s),
@@ -1051,6 +1076,107 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
                     floor=fl, col=(c_ext if end_lbl == "B" else "79"), other=c_ext, pair=skey_id,
                     bay_col79=in_b79, is_A2001_79=False, is_A2001_44=False,
                 ))
+
+        # In-plane concrete floor diaphragm X-ties across all structural bays (scaled by T4 slab_scale)
+        seen_diag_fl: set[tuple[str, str]] = set()
+        diag_kt = 3500.0 if fl in (5, 7) else 1000.0
+        diag_kc = 5000.0 if fl in (5, 7) else 2500.0
+        diag_cap = 600.0 if fl == 5 else (450.0 if fl == 7 else (250.0 if fl in (2, 3, 4, 6, 8) else 180.0))
+        diag_ccap = 3000.0 if fl == 5 else (2200.0 if fl == 7 else 1500.0)
+
+        def add_diag_tie(c1: str | None, c2: str | None) -> None:
+            if not c1 or not c2 or c1 == c2:
+                return
+            key_d = (c1, c2) if c1 < c2 else (c2, c1)
+            if key_d in seen_diag_fl:
+                return
+            if (c1, fl) not in col_nodes_bot or (c2, fl) not in col_nodes_bot:
+                return
+            n1, n2 = col_nodes_bot[(c1, fl)], col_nodes_bot[(c2, fl)]
+            p1, p2 = m._x[n1][0], m._x[n2][0]
+            L_d = float(np.linalg.norm(p2 - p1))
+            if L_d < 12.0:
+                return
+            seen_diag_fl.add(key_d)
+            e1_d = (p2 - p1) / L_d
+            e2_d = np.cross([0.0, 0.0, 1.0], e1_d)
+            nrm2 = float(np.linalg.norm(e2_d))
+            e2_d = e2_d / nrm2 if nrm2 > 1e-9 else np.array([0.0, 1.0, 0.0])
+            tg_d = 2 if ((c1 in east_heated_cols or c2 in east_heated_cols) and 8 <= fl <= 13) else 0
+            sl_names.append(f"sdiag_{key_d[0]}_{key_d[1]}_F{fl}")
+            sl_na.append(n2)
+            sl_nb.append(n1)
+            sl_e1.append(e1_d)
+            sl_e2.append(e2_d)
+            sl_ncap.append(cfg.slab_scale * diag_cap)
+            sl_vcap.append(cfg.slab_scale * diag_ccap)
+            sl_kt.append(diag_kt)
+            sl_kc.append(diag_kc)
+            sl_tg.append(tg_d)
+            slab_meta.append(dict(floor=fl, colA=c1, colB=c2, bay_col79=("79" in (c1, c2))))
+
+        core_lines_d = [
+            ("58", "59", "60"), ("61", "62", "63"), ("64", "65", "66"),
+            ("67", "68", "69"), ("70", "71", "72"), ("73", "74", "75"), ("76", "77", "78"),
+        ]
+        rep_d = {"58": "58C", "59": "58B", "61": ("61" if fl >= 5 else "61A"), "76": "E4", "77": "74", "78": "78A"}
+        for i in range(len(core_lines_d) - 1):
+            for r in (0, 1):
+                a0 = rep_d.get(core_lines_d[i][r], core_lines_d[i][r]) if fl < 7 else core_lines_d[i][r]
+                a1 = rep_d.get(core_lines_d[i][r + 1], core_lines_d[i][r + 1]) if fl < 7 else core_lines_d[i][r + 1]
+                b0 = rep_d.get(core_lines_d[i + 1][r], core_lines_d[i + 1][r]) if fl < 7 else core_lines_d[i + 1][r]
+                b1 = rep_d.get(core_lines_d[i + 1][r + 1], core_lines_d[i + 1][r + 1]) if fl < 7 else core_lines_d[i + 1][r + 1]
+                add_diag_tie(a0, b1)
+                add_diag_tie(a1, b0)
+
+        c76_d = "76" if fl >= 7 else ("E3" if fl >= 3 else None)
+        c77_d = "77" if fl >= 7 else None
+        c78_d = "78" if fl >= 7 else "78A"
+        if fl != 6:
+            for dA, dB in (
+                (c76_d, "80"), (c77_d, "79"), (c77_d, "81"), (c78_d, "80"),
+                ("44", "37"), ("79", "41"), ("79", "35"), ("80", "37"),
+                ("80", "31"), ("81", "33"), ("81", "29"), ("26", "31"),
+            ):
+                add_diag_tie(dA, dB)
+
+        if fl != 47:
+            def _n_core(c_str: str) -> str | None:
+                if fl >= 7:
+                    return c_str
+                if c_str == "58":
+                    return "58A" if fl >= 3 else None
+                if c_str == "61":
+                    return "61A" if fl < 5 else "61"
+                if c_str == "76":
+                    return "E3" if fl >= 3 else None
+                if c_str in ("64", "67", "70", "73") and fl < 3:
+                    return None
+                return c_str
+
+            def _n_ext(c_str: str) -> str:
+                return f"{c_str}A" if (fl < 7 and c_str.isdigit() and 47 <= int(c_str) <= 53) else c_str
+
+            for cAi, cAo, cBi, cBo in (
+                ("58", "55", "61", "54"), ("61", "54", "64", "53"), ("64", "52", "67", "51"),
+                ("67", "50", "70", "49"), ("70", "48", "73", "47"), ("73", "47", "76", "46"),
+                ("76", "46", "79", "44"),
+            ):
+                add_diag_tie(_n_core(cAi), _n_ext(cBo))
+                add_diag_tie(_n_core(cBi), _n_ext(cAo))
+
+        for cAi, cAo, cBi, cBo in (
+            ("60", "17", "63", "18"), ("63", "18", "66", "19"), ("66", "20", "69", "21"),
+            ("69", "21", "72", "22"), ("72", "23", "75", "24"), ("75", "24", c78_d, "25"),
+            (c78_d, "25", "81", "26"),
+        ):
+            add_diag_tie(cAi, cBo)
+            add_diag_tie(cBi, cAo)
+
+        c58_w = "58" if fl >= 7 else "58C"
+        c59_w = "59" if fl >= 7 else "58B"
+        for dA, dB in ((c58_w, "7"), (c59_w, "5"), (c59_w, "11"), ("60", "9"), ("56", "5"), ("55", "3")):
+            add_diag_tie(dA, dB)
 
     # ---- 5. East & West Penthouses above Main Roof (level 49, NCSTAR 1-9 Fig. 2-14 & 1-9A Fig. 3-46/3-47) ----
     s_pent_post = ensure_w_sec("W14X90")
@@ -1112,13 +1238,15 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
         segs = floor_load_segments[fl]
         if not segs:
             continue
-        fl_mode = "fl6" if fl == 6 else ("fl47" if fl == 47 else "std")
+        fl_mode = "fl2" if fl == 2 else ("fl6" if fl == 6 else ("fl47" if fl == 47 else "std"))
         cache_key = (fl_mode, tuple((round(float(s[0][0]), 1), round(float(s[0][1]), 1),
                                      round(float(s[1][0]), 1), round(float(s[1][1]), 1)) for s in segs))
         counts = voronoi_cache.get(cache_key)
         if counts is None:
             pts_fl = valid_pts
-            if fl == 6:
+            if fl == 2:
+                pts_fl = pts_fl[~((pts_fl[:, 0] <= 3460.0) & (pts_fl[:, 1] >= 1050.0))]
+            elif fl == 6:
                 pts_fl = pts_fl[pts_fl[:, 0] <= 2850.0]
             elif fl == 47:
                 cool_open = (pts_fl[:, 0] >= 1155.0) & (pts_fl[:, 0] <= 2906.0) & (pts_fl[:, 1] >= 1100.0)
@@ -1143,11 +1271,10 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
                 continue
             w_kip = float(cnt) * cell_area_ft2 * net_psf / 1000.0
             n_chain = segs[g_idx][2]
-            # Trapezoidal weights along chain (interior nodes get 2x end nodes):
-            if len(n_chain) == 3:
-                wts = (0.25, 0.50, 0.25)
-            else:
-                wts = np.ones(len(n_chain)) / len(n_chain)
+            # Exact trapezoidal weights along chain (interior nodes get 2x end nodes; M_mid = WL/8 for all mesh sizes):
+            wts = np.ones(len(n_chain), dtype=float) / max(len(n_chain) - 1, 1)
+            wts[0] *= 0.5
+            wts[-1] *= 0.5
             for nd_i, wt_i in zip(n_chain, wts):
                 nodal_extra_weight[nd_i] += w_kip * wt_i
 
@@ -1193,12 +1320,12 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
     splice_js = xfe.JointSet(
         splice_names, sp_na, sp_nb, 3, [[0.0, 0.0, 1.0]] * len(splice_names), [[1.0, 0.0, 0.0]] * len(splice_names),
         kt=sp_kt, kc=sp_kc, kv=sp_kv, ncap20=sp_ncap, vcap20=sp_vcap, x0=m.x0,
-        gap_c=0.0, walk_lat=10.0, kr=sp_kr, mpcap20=sp_mp,
+        gap_c=0.0, walk_lat=10.0, kr=sp_kr, mpcap20=sp_mp, thu=0.15,
         tgroup=sp_tg, factor_fn=bolt_strength_factor,
     )
     slab_js = xfe.JointSet(
         sl_names, sl_na, sl_nb, 4, sl_e1, sl_e2,
-        kt=sl_kt, kc=0.0, kv=0.0, ncap20=sl_ncap, vcap20=sl_vcap, x0=m.x0,
+        kt=sl_kt, kc=sl_kc, kv=0.0, ncap20=sl_ncap, vcap20=sl_vcap, x0=m.x0,
         tgroup=sl_tg, factor_fn=bolt_strength_factor,
     )
     # If T8 WTC 1 debris is active, sever SW Zone 1/2 interior & spandrel joints initially too:
@@ -1207,9 +1334,9 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
             if (jm["col"] in debris_zone1_cols or jm["other"] in debris_zone1_cols) and 8 <= jm["floor"] <= 16:
                 interior_js.state[idx_j] = 2
 
-    m.add_joint_set(interior_js, adjust_dt=False)
-    m.add_joint_set(spandrel_js, adjust_dt=False)
-    m.add_joint_set(splice_js, adjust_dt=False)
+    m.add_joint_set(interior_js, adjust_dt=True)
+    m.add_joint_set(spandrel_js, adjust_dt=True)
+    m.add_joint_set(splice_js, adjust_dt=True)
     m.add_joint_set(slab_js, adjust_dt=True)
 
     # Storey-to-storey Floor Impact Contact: every girder chain on Floor `fl` impacts Floor `fl - 1`
@@ -1233,8 +1360,11 @@ def build_wtc7_model(cfg: BuildingConfig | None = None) -> WTC7Building:
         imp_s.append(pent_top_nodes["P17"])
         imp_m.append(a2001_roof_chain[len(a2001_roof_chain) // 2])
 
+    # Keep physical floor-to-floor impact stiffness k/m invariant when mesh refinement halves dt:
+    dt_ref = 0.85 * 2.0e-4
+    imp_alpha = m.contact_alpha * min(1.0, (m.dt / dt_ref) ** 2)
     m.add_impact("storey_impact", np.array(imp_s, np.int32), mnode=np.array(imp_m, np.int32),
-                 nrm=[0.0, 0.0, 1.0], clr=14.0, mu=0.30, gmax=170.0)
+                 nrm=[0.0, 0.0, 1.0], clr=14.0, mu=0.30, alpha=imp_alpha, gmax=170.0)
 
     # Full gravity load vector (steel self-weight + slab/equipment lumped nodal masses)
     f_grav = np.zeros((m.nn, 3))

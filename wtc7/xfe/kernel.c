@@ -1227,7 +1227,7 @@ int joints(int nj, const int *jna, const int *jnb, const int *jkind, const doubl
         const double *xA = x + 3 * (size_t)nA;
         const double *xB = (nB >= 0) ? (x + 3 * (size_t)nB) : (jpB + 3 * (size_t)i);
 
-        /* kind == 4: central-force pin-ended axial tie (composite slab membrane tie across a bay) */
+        /* kind == 4: central-force pin-ended axial tie (composite slab membrane tension + in-plane compression) */
         if (kind == 4) {
             const double *r0 = jr0 + 3 * (size_t)i;
             double L0 = sqrt(dot(r0, r0));
@@ -1235,24 +1235,45 @@ int joints(int nj, const int *jna, const int *jnb, const int *jkind, const doubl
             double L = sqrt(dot(dx, dx));
             if (L < 1e-12) L = 1e-12;
             double dl = L - L0;
-            double Nten = (dl > 0.0) ? kt[i] * dl : 0.0;
-            double u_el = (dl > 0.0) ? 0.5 * kt[i] * dl * dl : 0.0;
-            if (ncap[i] > 0.0 && Nten > ncap[i]) {
-                jstate[i] = 2;
-                n_changed += 1;
-                o[0] = Nten; o[1] = o[2] = 0.0; o[3] = dl; o[4] = o[5] = 0.0;
-                o[7] = u_el;
-                step_lost += u_el;
-                continue;
-            }
-            if (Nten > 0.0) {
+            if (dl >= 0.0) {
+                double Nten = kt[i] * dl;
+                double u_el = 0.5 * kt[i] * dl * dl;
+                if (ncap[i] > 0.0 && Nten > ncap[i]) {
+                    jstate[i] = 2;
+                    n_changed += 1;
+                    o[0] = Nten; o[1] = o[2] = 0.0; o[3] = dl; o[4] = o[5] = 0.0;
+                    o[7] = u_el;
+                    step_lost += u_el;
+                    continue;
+                }
+                if (Nten > 0.0) {
+                    for (int k = 0; k < 3; ++k) {
+                        double fk = Nten * (dx[k] / L);
+                        fe[k] = fk;
+                        fe[6 + k] = -fk;
+                    }
+                }
+                o[0] = Nten; o[1] = o[2] = 0.0; o[3] = dl; o[4] = 0.0; o[5] = u_el;
+            } else if (kc[i] > 0.0) {
+                double Ncomp = -kc[i] * dl;
+                double u_el_c = 0.5 * kc[i] * dl * dl;
+                if (vcap[i] > 0.0 && Ncomp > vcap[i]) {
+                    jstate[i] = 2;
+                    n_changed += 1;
+                    o[0] = 0.0; o[1] = Ncomp; o[2] = 0.0; o[3] = dl; o[4] = o[5] = 0.0;
+                    o[7] = u_el_c;
+                    step_lost += u_el_c;
+                    continue;
+                }
                 for (int k = 0; k < 3; ++k) {
-                    double fk = Nten * (dx[k] / L);
+                    double fk = -Ncomp * (dx[k] / L);
                     fe[k] = fk;
                     fe[6 + k] = -fk;
                 }
+                o[0] = 0.0; o[1] = Ncomp; o[2] = 0.0; o[3] = dl; o[4] = 0.0; o[5] = u_el_c;
+            } else {
+                o[0] = o[1] = o[2] = 0.0; o[3] = dl; o[4] = o[5] = 0.0;
             }
-            o[0] = Nten; o[1] = o[2] = 0.0; o[3] = dl; o[4] = 0.0; o[5] = u_el;
             continue;
         }
 
@@ -1324,7 +1345,7 @@ int joints(int nj, const int *jna, const int *jnb, const int *jkind, const doubl
 
             double rn = (ncap[i] > 0.0) ? (Nten / ncap[i]) : 0.0;
             double rv = (vcap[i] > 0.0) ? (V_bolt / vcap[i]) : 0.0;
-            int rot_fail = (kind == 2 && thu[i] > 0.0 && (fabs(th2) > thu[i] || fabs(th3) > thu[i]));
+            int rot_fail = ((kind == 2 || kind == 3) && thu[i] > 0.0 && (fabs(th2) > thu[i] || fabs(th3) > thu[i]));
             if (rn * rn + rv * rv > 1.0 || rot_fail) {
                 q[0] = q[1] = 0.0;
                 if (kind == 1 || kind == 3) {
@@ -1369,7 +1390,8 @@ int joints(int nj, const int *jna, const int *jnb, const int *jkind, const doubl
                 if (kr[i] > 0.0) { M1 = 0.2 * kr[i] * th1; u_el += 0.5 * (0.2 * kr[i]) * th1 * th1; }
             } else if (kind == 3) {
                 double u_lat = sqrt(u2 * u2 + u3 * u3);
-                if (u_lat > walk_lat[i] || fabs(u1) > (gap_c[i] + 5.0)) {
+                int rot_off = (thu[i] > 0.0 && (fabs(th2) > 0.50 || fabs(th3) > 0.50 || fabs(th1) > 0.50));
+                if (u_lat > walk_lat[i] || fabs(u1) > (gap_c[i] + 5.0) || rot_off) {
                     jstate[i] = 2;
                     n_changed += 1;
                     double u_rem = (pen > 0.0) ? 0.5 * kc[i] * pen * pen : 0.0;
@@ -1378,7 +1400,6 @@ int joints(int nj, const int *jna, const int *jnb, const int *jkind, const doubl
                     continue;
                 }
                 if (pen > 0.0) { F1 = -kc[i] * pen; u_el += 0.5 * kc[i] * pen * pen; }
-                if (kr[i] > 0.0) { M1 = 0.05 * kr[i] * th1; u_el += 0.5 * (0.05 * kr[i]) * th1 * th1; }
             }
         }
 

@@ -293,3 +293,30 @@ sleeps as well (the half-rate runs took 3.7 to 4.7 h). No result depends on wall
   - **WTC 2 (`11 / 11` `INITIATED_COLLAPSE`):**
     - `W2_ImpactBase_StrippedSFRM`: **`INITIATED_COLLAPSE`** at **`38.7 min`** (obs. `56 min`), `drop = 12.15 ft`, `tilt = (+4.6° E, +2.2° S)`, `max_bow = 51.7 in.` East, `err = 0.19 %`. Bracket `Low/High`: `40.0 / 37.3 min` (`0.17 % / 0.23 %`).
     - `W2_Sens_T600`: `60.0 min` (`0.42 %`); `W2_Sens_T800`: `45.3 min` (`0.27 %`); `W2_FireOnly_IntactSFRM`: `60.0 min` (`0.26 %`); `W2_FireOnly_Bare`: `28.0 min` (`0.26 %`); `W2_ImpactBase_IntactSFRM`: `60.0 min` (`0.33 %`); `W2_Sens_CreepOFF`: `40.0 min` (`0.26 %`); `W2_Sens_FyNominal`: `37.3 min` (`0.17 %`); `W2_Sens_CoreIntact`: `40.0 min` (`0.17 %`).
+
+## WTC 7 Phase 3: Full-Building 50-Run Collapse Matrix, §8 Verification & 3D Integration
+
+### 2026-12-07: Solver/Model Stabilization, Complete 50/50 Matrix, Report & 3D Viewer
+
+- **Pre-registration SHA-256 verified untouched:**
+  - `docs/phase3_preregistration.md`: `ae4ef1f3f1dd05ca3b1d7885270c055e7c12709836e6a8afb9d22f8851ff6cf5`
+  - `docs/wtc12_preregistration.md`: `7b891d3d274e50a026ba9c417f84b779a09a28d554e9a228b1f50a0659c27908`
+  - `docs/impact_init_preregistration.md`: `7f29c426a64e24ece714db7a847cab8615365c87ac346e519afdddfab03aa3b5`
+- **Solver & model fixes (`wtc7/xfe/kernel.c`, `phase3/building_model.py`, `phase3/verify_model.py`, `phase3/run_matrix.py`):**
+  - Enabled `rot_fail` + rotational lift-off (`|th| > 0.50`) on `kind == 3` splices and removed duplicate `state == 1` splice elastic torsion; added optional in-plane concrete slab compression (`kc > 0` for `dl < 0`) to `kind == 4` ties (`0.0%` tension change).
+  - Stabilized 47-storey lateral/composite floor behavior (`composite_floor_section`, `kr_roll = kr_s = 2500.0`, Floor-2 Con Edison cutout, X-brace diaphragm ties, exact trapezoidal `[0.5, 1, ..., 1, 0.5] / (len - 1)` slab load weights, `dt`-invariant `storey_impact` `alpha` penalty scaling, lower-floor Fl 2–5/7 heavy girders + `A2001`, and `dt_min = 1.0e-4 s` for `east_subdiv=4`).
+- **Verification checks (`phase3/verify_model.py`, `phase3/verify_benchmark.py`, `pytest -q`):**
+  - `pytest -q`: **`68 passed in 56.00 s`**.
+  - CalculiX 2.20 3D benchmark (`phase3/verify_benchmark.py` -> `results/phase3/verification.md`): **`4.08 %`** Floor 1 peak drop diff (`2.9371 / 2.9254 in.` vs. `2.8107 in.`, `<= 10 %` **PASS**), Roof `4.07 %`, energy err `0.03–0.05 %`.
+  - Full 47-storey model (`results/phase3/model_summary.{md,json}`): `24,636` nodes (`147,816` DOFs), `16,855` beams, `dt = 0.000170 s` (`0.089 %` added mass), `KE/IE = 0.000 %`, roof `max|v_z| = 0.0040 in./s`, Fl 8 load `174,294.7 kip` (`+0.09 %` vs `174,136`), Col 79 `7,654.2 kip` (`+1.7 %` vs `7,525`), `T_v1 = 0.6684 s` (`t_r = 0.06684 s`), **3.0 s untriggered hold PASS** (`0` retired, `0` detached, `0` broken, `0.0522 in.` max drop, `0.000 %` err).
+- **Complete 50 / 50 Matrix Results (`phase3/run_matrix.py` -> `results/phase3/matrix_summary.{md,json}`, `results/phase3/runs/*.json`):**
+  - **Outcomes:** **`50 / 50` `TOTAL`** (`0` `LOCAL`, `0` `PARTIAL`, `0` `INCOMPLETE`); raw §3 verdict **`SUFFICIENT`**; formal §8 gated status **`WITHHELD (Section 8 check failed)`** without waiver.
+  - **Energy balance:** `50 / 50` PASS (`0.04 % – 0.32 %`, max `0.324 %` in `RC_T2_conn125`, gate `< 5.0 %`).
+  - **Pilot triggers:** `D0` (`G1=1.37, G2=2.43, G3=2.39 (76), G4=9.93, G5=4.02 s`, `E-tilt=17.72 in.`, err `0.10 %`); `RC` (`G1=0.07, G2=2.60, G3=2.37 (76), G4=8.62, G5=3.97 s`, `E-tilt=77.88 in.`, err `0.09 %`); `RU` (`G1=0.07, G2=1.42, G3=1.51 (76), G4=3.58, G5=2.87 s`, `E-tilt=5.40 in.`, err `0.22 %`); `RU_debris` (`G1=0.07, G2=1.41, G3=1.51 (76), G4=3.72, G5=2.80 s`, `E-tilt=1.14 in.`, err `0.10 %`).
+  - **Removal sweep (`R1`–`R9`):** Minimum Col 79 removal length for `TOTAL` = **`1` storey** (`R1` Fl 13–14: `TOTAL` at `G2=2.58, G3=2.72 (76), G4=8.03, G5=3.89 s`, err `0.10 %`).
+  - **Parameter sweeps & bounds (`T1`–`T9`, combined):** `D0_T1_ll0` (`G1=10.63 s` -> `TOTAL`), `D0_T3_splice150` (`G1=18.25 s` -> `TOTAL`), `D0_T7_bowL2000` (`G1=19.71 s` -> `TOTAL`), and `D0_comb_arrest` (`G3=15.28, G1=15.85, G2=16.69, G5=18.74, G4=22.22 s`, `E-tilt=98.30 in.`, err `0.22 %` -> `TOTAL`); `D0_comb_collapse` (`G1=1.09, G4=4.57, G5=3.48 s`, err `0.08 %` -> `TOTAL`).
+  - **Section 8 check disclosure:** `repeatability_D0` (`PASS`), `tr_sensitivity_RC` (`PASS`), `energy_*` (`50/50 PASS`), `mesh4_D0` (`FAIL`: `TOTAL`, col `76`, `8/10` pass overall across both `mesh4`, `G4` `10.98` vs `9.93 s`, `+63 ms` past `10 %` tol), `mesh4_RC` (`FAIL`: `TOTAL`, col `76`, `G2` `1.99` vs `2.60 s`, `101 ms` past `0.50 s` tol — comparable to `RC_tr_double` `G2=1.99 s` chaotic fracture timing variation).
+  - **Observational (§7):** `G2 < G5` in `50 / 50` runs; peak `2.25 s` north-roofline accel `0.918 g` in `D0` (median `0.940 g`, `0.786–1.025 g`); `G2` to `1 in.` north onset `-0.284 s` in `D0` (`1.59 s` from `G2` to full-storey `G5`).
+- **Deliverables (`results/phase3/report.md`, `phase3/export_viewer.py`, `reports/forensic/`):**
+  - Wrote full Phase 3 forensic report in `results/phase3/report.md`.
+  - Exported `reports/forensic/viewer/phase3_data/phase3_bundle.js` (`1,818.8 KB`, `12` traces, `4` 3D runs) and `reports/forensic/viewer/phase3_viewer.js` (`node --check` PASS), integrated into `reports/forensic/index.html` (`WTC 7 (Ph 3)` tab + dynamic 50-run table + Three.js viewer).

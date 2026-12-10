@@ -31,11 +31,15 @@ from summarize_shell import classify                         # noqa: E402
 from report_figures import BASE, KEY                         # noqa: E402
 
 SHELL = ROOT / "results" / "phase1" / "shell" / "runs"
+EXPLORATORY = ROOT / "results" / "phase1" / "shell" / "exploratory"
 DUMPS = ROOT / "results" / "phase1" / "shell" / "dumps"
 OUT = ROOT / "reports" / "forensic" / "viewer" / "data"
 NIST = ("nist_holes", "nist_face_drawn", "nist_mu0.3", "nist_face_plates")
 EXTRA = ("S15_muslab0", "A97_stiffeners_r0.5")
-DEFAULT = list(KEY) + [n for n in (*NIST, *EXTRA) if n not in KEY and (SHELL / f"{n}.npz").exists()]
+EXPLORATORY_RUNS = ("baseline_peak1000_r0.5", "baseline_EC3_peak1000_r0.5")
+DEFAULT = (list(KEY)
+           + [n for n in (*NIST, *EXTRA) if n not in KEY and (SHELL / f"{n}.npz").exists()]
+           + [n for n in EXPLORATORY_RUNS if (EXPLORATORY / f"{n}.npz").exists()])
 LABELS = {
     BASE: "Baseline (reported, half rate)",
     "mu0_r0.5": "Friction 0 at column 79",
@@ -51,6 +55,12 @@ LABELS = {
     "nist_face_plates": "NIST replica, drawn face + side plates restored",
     "S15_muslab0": "Beam-slab friction 0 (beam buckles at 284 C)",
     "A97_stiffeners_r0.5": "Girder end stiffeners as drawn",
+    "baseline_peak1000_r0.5": "Exploratory: NIST baseline to 1000 C (side plates hold)",
+    "baseline_EC3_peak1000_r0.5": "Exploratory: Eurocode 3 baseline to 1000 C (axial pull-off 881 C)",
+}
+EXPLORATORY_READINGS = {
+    "baseline_peak1000_r0.5": "no walk-off to 1000 C (rocks 952 C, caught by plate)",
+    "baseline_EC3_peak1000_r0.5": "walk-off (>700 C: rocks 825 C, axial pull-off 881 C)",
 }
 TRACE = ("lat79", "ax79", "dz79", "twist79")
 SKIP_CFG = ("name", "threads", "dump_after", "dump_every", "t_end")
@@ -172,8 +182,9 @@ def geometry(fl):
 
 
 def export(name):
-    r = json.loads((SHELL / f"{name}.json").read_text())
-    d = np.load(SHELL / f"{name}.npz")
+    run_dir = SHELL if (SHELL / f"{name}.json").exists() else EXPLORATORY
+    r = json.loads((run_dir / f"{name}.json").read_text())
+    d = np.load(run_dir / f"{name}.npz")
     fl = build(config_of(r))
     m = fl.m
     x = d["x"]
@@ -216,7 +227,8 @@ def export(name):
     diff = {k: v for k, v in r["config"].items() if k not in SKIP_CFG and base.get(k) != v}
     planes = [dict(name=pc.name, quad=plane_quad(m, pc)) for pc in m.planes]
     solids, walk = column_solids(fl)
-    run = dict(name=name, label=LABELS.get(name, name), reading=classify(r), status=r["status"],
+    run = dict(name=name, label=LABELS.get(name, name),
+               reading=EXPLORATORY_READINGS.get(name) or classify(r), status=r["status"],
                rate=r["config"]["rate"], diff=diff, col79=r["config"]["col79"], walk_lat=r["config"]["walk_lat"],
                side_plates=r["config"].get("side_plates", "auto"),
                events={k: dict(t=round(v["t"], 4), T=round(v["T_beam"], 1)) for k, v in r["events"].items()},

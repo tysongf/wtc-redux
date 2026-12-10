@@ -8,6 +8,7 @@ tools/calculix/
 # CalculiX scratch output from phase1/verify_xfe.py
 results/phase1/shell/ccx_work/
 results/phase1/shell/dumps/
+results/phase1/shell/exploratory/logs/
 # Large derived text & newly fetched WTC 1/2 NCSTAR PDFs (restored & SHA256-verified by scripts/fetch_sources.sh)
 sources/text/*.txt
 sources/nist/ncstar1.pdf

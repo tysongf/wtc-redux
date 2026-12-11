@@ -125,7 +125,7 @@
       <div class="cmp-grid">
         <div class="cmp-panel">
           <div class="cmp-phead">
-            <b>Actual 9/11 Video &mdash; North Face (CBS2 West View)</b>
+            <b>Actual 9/11 Video &mdash; North Face</b>
             <span class="small" id="cmp-vid-meta">29.97 fps &middot; East Left / West Right</span>
           </div>
           <div class="cmp-stage">
@@ -136,7 +136,7 @@
         </div>
         <div class="cmp-panel">
           <div class="cmp-phead">
-            <b>Phase 3 Simulation &mdash; Calibrated Camera Match</b>
+            <b>Phase 3 Simulation</b>
             <span>
               <label class="small" style="display:inline-flex;align-items:center;gap:4px;margin-right:6px;cursor:pointer"><input type="checkbox" id="cmp-neighbors-chk" checked> Foreground bldgs</label>
               <button type="button" class="preset-btn active" data-cmpcam="match">Match Video</button>

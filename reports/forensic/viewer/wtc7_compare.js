@@ -28,7 +28,7 @@
   let curRelT = 0.0;
   let playing = false;
   let playRequested = false;
-  let speed = 1.0;
+  let speed = 0.5;
   let lastTs = 0;
 
   // Cached per-run geometry lookups (5 eastmost and 5 westmost north-roofline nodes)
@@ -125,8 +125,8 @@
         <span class="w12-readout" id="cmp-t-readout" style="min-width:92px">&Delta;t = +0.00 s</span>
         <select id="cmp-speed-sel" title="Playback speed">
           <option value="0.25">0.25&times;</option>
-          <option value="0.5">0.5&times;</option>
-          <option value="1" selected>1&times;</option>
+          <option value="0.5" selected>0.5&times;</option>
+          <option value="1">1&times;</option>
         </select>
       </div>
       <div class="w12-cam-bar cmp-milestones">
@@ -180,6 +180,7 @@
     `;
 
     videoEl = document.getElementById("cmp-video");
+    if (videoEl) videoEl.playbackRate = speed;
 
     const sel = document.getElementById("cmp-run-sel");
     Object.keys(DATA.keyframes || {}).forEach((rid) => {

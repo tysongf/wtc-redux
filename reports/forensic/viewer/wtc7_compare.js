@@ -27,6 +27,7 @@
   let syncMode = "north"; // "north" (lock at G5 / North Wall) | "ep" (lock at G2 / East Penthouse)
   let curRelT = 0.0;
   let playing = false;
+  let playRequested = false;
   let speed = 1.0;
   let lastTs = 0;
 
@@ -72,15 +73,34 @@
     };
   }
 
+  function onsetTime(runId, histKey, threshFt = 1.0) {
+    const tr = DATA.traces[runId];
+    const h = tr && tr.history;
+    if (!h || !h.t || !h[histKey] || h.t.length < 2) return null;
+    const ts = h.t, vals = h[histKey];
+    for (let i = 0; i < ts.length; i++) {
+      const ft = vals[i] / 12.0;
+      if (ft >= threshFt) {
+        if (i === 0) return ts[0];
+        const prevFt = vals[i - 1] / 12.0;
+        const frac = (threshFt - prevFt) / Math.max(ft - prevFt, 1e-6);
+        return ts[i - 1] + frac * (ts[i] - ts[i - 1]);
+      }
+    }
+    return null;
+  }
+
   function simBounds(runId) {
     const kf = DATA.keyframes[runId];
     const tMax = kf && kf.frames.length ? kf.frames[kf.frames.length - 1].t : 11.75;
     const tr = DATA.traces[runId] || {};
     const ev = tr.events || {};
-    const simAnchor = syncMode === "north" ? (ev.G5 ?? 4.02) : (ev.G2 ?? 2.43);
+    const simAnchor = syncMode === "north"
+      ? (onsetTime(runId, "north_drop_in", 1.0) ?? (ev.G5 ?? 4.02))
+      : (onsetTime(runId, "east_pent_drop_in", 1.0) ?? (ev.G2 ?? 2.43));
     const vidAnchor = syncMode === "north" ? VID_NW : VID_EP;
-    const relMin = Math.max(-vidAnchor, -simAnchor - 1.0);
-    const relMax = Math.max(tMax - simAnchor, VID_GONE + 1.2 - vidAnchor);
+    const relMin = Math.max(-vidAnchor, -simAnchor - 0.5);
+    const relMax = Math.max(tMax - simAnchor, VID_GONE + 1.5 - vidAnchor);
     return { tMax, simAnchor, vidAnchor, relMin, relMax, ev };
   }
 
@@ -260,20 +280,21 @@
         lastTs = ts;
         const b = simBounds(activeRunId);
         const vTarget = b.vidAnchor + curRelT;
-        const canDriveVideo = videoEl && videoEl.readyState >= 2 && vTarget >= 0.0 && vTarget < VID_DUR - 0.08;
-        if (canDriveVideo) {
-          if (videoEl.paused) {
-            videoEl.currentTime = vTarget;
-            videoEl.playbackRate = speed;
-            videoEl.play().catch(() => {});
-          }
-          if (!videoEl.paused) {
+        const inVideoWindow = vTarget >= 0.0 && vTarget < VID_DUR - 0.06;
+        if (inVideoWindow) {
+          if (videoEl && !videoEl.paused && !videoEl.seeking && videoEl.readyState >= 2) {
+            // Strictly slave 3D timeline to the playing video decoder clock (zero drift)
             curRelT = videoEl.currentTime - b.vidAnchor;
-          } else {
-            curRelT += dt * speed;
+          } else if (videoEl && videoEl.paused && !playRequested && !videoEl.seeking && videoEl.readyState >= 1) {
+            // Entered video window cleanly during playback — start video once
+            startVideoPlay(vTarget);
           }
+          // Otherwise buffering/seeking: hold curRelT fixed so 3D sim never runs ahead of video
         } else {
-          if (videoEl && !videoEl.paused) videoEl.pause();
+          if (videoEl && !videoEl.paused) {
+            videoEl.pause();
+            playRequested = false;
+          }
           curRelT += dt * speed;
         }
         if (curRelT >= b.relMax) {
@@ -389,8 +410,14 @@
       if (tVid >= VID_GONE) vStage = "Behind Foreground Buildings (~240+ ft down)";
       else if (tVid >= VID_NW) vStage = "Full-Width Straight-Down Drop (<0.2 s E\u2013W lag)";
       else if (tVid >= VID_EP) vStage = "East Penthouse Falling / ~7 s Pause (Wall Intact)";
-      const note = (tVidRaw > VID_DUR) ? " [end of clip]" : "";
-      vHud.innerHTML = `Video: <b>${tVid.toFixed(2)} s</b>${note} &middot; Ref: <b>${(tVid - VID_NW >= 0 ? "+" : "") + (tVid - VID_NW).toFixed(2)} s</b> from Wall Drop<br>` +
+      let syncTag = "Frame-locked";
+      if (tVidRaw > VID_DUR - 0.06) syncTag = "Clip ended (sim continues)";
+      else if (playing) {
+        syncTag = (videoEl && !videoEl.paused && !videoEl.seeking && videoEl.readyState >= 2)
+          ? "Clock-locked 1:1"
+          : "Buffering (sim held)";
+      }
+      vHud.innerHTML = `Video: <b>${tVid.toFixed(2)} s</b> &middot; Ref: <b>${(tVid - VID_NW >= 0 ? "+" : "") + (tVid - VID_NW).toFixed(2)} s</b> &middot; <span style="color:var(--muted)">${syncTag}</span><br>` +
         `Stage: <b style="color:var(--ok)">${vStage}</b>`;
     }
 
@@ -481,18 +508,48 @@
     if (btn) btn.innerHTML = playing ? "&#10074;&#10074; Pause Synced" : "&#9654; Play Synced";
   }
 
+  function startVideoPlay(targetTime) {
+    if (!videoEl || playRequested) return;
+    playRequested = true;
+    try {
+      if (videoEl.readyState >= 1 && Math.abs(videoEl.currentTime - targetTime) > 0.03) {
+        videoEl.currentTime = targetTime;
+      }
+      videoEl.playbackRate = speed;
+      const p = videoEl.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          playRequested = false;
+          if (!playing && !videoEl.paused) videoEl.pause();
+        }).catch(() => { playRequested = false; });
+      } else {
+        playRequested = false;
+      }
+    } catch (e) {
+      playRequested = false;
+    }
+  }
+
   function pause() {
     playing = false;
+    playRequested = false;
     if (videoEl && !videoEl.paused) videoEl.pause();
     updatePlayBtn();
   }
 
   function togglePlay() {
     const b = simBounds(activeRunId);
-    if (!playing && curRelT >= b.relMax - 0.08) curRelT = b.relMin;
-    playing = !playing;
-    if (!playing && videoEl && !videoEl.paused) videoEl.pause();
-    updatePlayBtn();
+    if (!playing) {
+      if (curRelT >= b.relMax - 0.08) curRelT = b.relMin;
+      playing = true;
+      updatePlayBtn();
+      const vTarget = b.vidAnchor + curRelT;
+      if (vTarget >= 0.0 && vTarget < VID_DUR - 0.06) {
+        startVideoPlay(vTarget);
+      }
+    } else {
+      pause();
+    }
   }
 
   function setSyncMode(mode, keepRelZero = true) {
@@ -547,7 +604,26 @@
   buildUI();
   initThree();
   if (videoEl) {
-    videoEl.addEventListener("loadedmetadata", () => renderSynced(true), { once: true });
+    const syncInitial = () => {
+      if (!playing) {
+        const b = simBounds(activeRunId);
+        const tVid = clamp(b.vidAnchor + curRelT, 0, VID_DUR);
+        if (videoEl.readyState >= 1 && Math.abs(videoEl.currentTime - tVid) > 0.025) {
+          videoEl.currentTime = tVid;
+        }
+      } else {
+        const b = simBounds(activeRunId);
+        const vTarget = b.vidAnchor + curRelT;
+        if (vTarget >= 0.0 && vTarget < VID_DUR - 0.06 && videoEl.paused && !playRequested) {
+          startVideoPlay(vTarget);
+        }
+      }
+    };
+    videoEl.addEventListener("loadedmetadata", syncInitial);
+    videoEl.addEventListener("loadeddata", syncInitial);
+    videoEl.addEventListener("canplay", syncInitial);
+    videoEl.addEventListener("seeked", () => renderSynced(false));
+    videoEl.addEventListener("ended", () => { playRequested = false; });
   }
   selectRun(activeRunId, 0.0, false);
 

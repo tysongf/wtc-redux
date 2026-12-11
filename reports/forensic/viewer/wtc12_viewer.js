@@ -113,7 +113,7 @@
     const w = Math.max(wrap.clientWidth, 320), h = 420;
     scene = new THREE.Scene();
 
-    camera = new THREE.PerspectiveCamera(40, w / h, 20, 120000);
+    camera = new THREE.PerspectiveCamera(40, w / h, 20, 450000);
     camera.up.set(0, 0, 1); // must be set BEFORE OrbitControls so +Z stays Up
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -125,11 +125,13 @@
     controls.dampingFactor = 0.08;
     controls.minPolarAngle = 0.04;
     controls.maxPolarAngle = Math.PI * 0.495;
+    controls.minDistance = 600;
+    controls.maxDistance = 68000;
 
     if (window.WTC_SCENE_ENV) {
       window.WTC_SCENE_ENV.apply(scene, {
-        cx: 0, cy: 0, groundSize: 90000, gridSize: 12000, gridDivs: 24,
-        skyRadius: 72000, footW: 2540, footD: 2540, roofZ: 16416, compassDist: 4200,
+        cx: 0, cy: 0, groundSize: 300000, gridSize: 12000, gridDivs: 24,
+        skyRadius: 220000, footW: 2540, footD: 2540, roofZ: 16416, compassDist: 4200,
       });
     } else {
       scene.background = new THREE.Color(0xdbe8f5);

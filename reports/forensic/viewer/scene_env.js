@@ -21,7 +21,7 @@
     return tex;
   }
 
-  function makeBadgeSprite(text, scaleW, scaleH, fg, bg) {
+  function makeBadgeSprite(text, scaleW, scaleH, fg, bg, opacity) {
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 80;
@@ -48,11 +48,16 @@
     g.font = "bold 36px system-ui, -apple-system, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(text, 128, 42);
+    g.fillText(text, 128, 42, 232);
 
     const tex = new THREE.CanvasTexture(c);
     tex.needsUpdate = true;
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+    const mat = new THREE.SpriteMaterial({
+      map: tex,
+      transparent: true,
+      opacity: opacity != null ? opacity : 1,
+      depthWrite: false,
+    });
     const sp = new THREE.Sprite(mat);
     sp.scale.set(scaleW, scaleH, 1);
     return sp;
@@ -61,10 +66,10 @@
   function apply(scene, opts) {
     const cx = opts.cx || 0;
     const cy = opts.cy || 0;
-    const groundSize = opts.groundSize || 60000;
+    const groundSize = opts.groundSize || 240000;
     const gridSize = opts.gridSize || 10000;
     const gridDivs = opts.gridDivs || 20;
-    const skyRadius = opts.skyRadius || 48000;
+    const skyRadius = opts.skyRadius || 180000;
     const footW = opts.footW || 4200;
     const footD = opts.footD || 2100;
     const roofZ = opts.roofZ || 7334;
@@ -73,7 +78,7 @@
     const showRuler = opts.showRuler !== false;
 
     scene.background = new THREE.Color(0xdbe8f5);
-    scene.fog = new THREE.Fog(0xdbe8f5, skyRadius * 0.45, skyRadius * 0.98);
+    scene.fog = new THREE.Fog(0xdbe8f5, skyRadius * 0.65, skyRadius * 1.05);
 
     // Sky dome oriented with poles along +Z / -Z so horizon sits cleanly at z = 0
     const skyGeo = new THREE.SphereGeometry(skyRadius, 24, 16);
@@ -216,7 +221,7 @@
     // Camera housing placed slightly behind apex along -fwd
     const body = new THREE.Mesh(
       new THREE.BoxGeometry(360, 260, 240),
-      new THREE.MeshBasicMaterial({ color: 0x1e293b })
+      new THREE.MeshBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.60 })
     );
     body.position.copy(origin).addScaledVector(fwd, -180);
     body.quaternion.setFromRotationMatrix(basisMat);
@@ -225,7 +230,7 @@
     // Telephoto lens barrel aligned along +fwd (CylinderGeometry defaults to +Y)
     const lens = new THREE.Mesh(
       new THREE.CylinderGeometry(75, 95, 320, 16),
-      new THREE.MeshBasicMaterial({ color: 0x334155 })
+      new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.60 })
     );
     lens.position.copy(origin).addScaledVector(fwd, 100);
     lens.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fwd);
@@ -238,11 +243,11 @@
     ]);
     grp.add(new THREE.Line(
       mastGeo,
-      new THREE.LineBasicMaterial({ color: 0xb45309, transparent: true, opacity: 0.65 })
+      new THREE.LineBasicMaterial({ color: 0xb45309, transparent: true, opacity: 0.25 })
     ));
 
     // Amber badge above camera rig
-    const badge = makeBadgeSprite(label, 1500, 468, "#78350f", "rgba(254,243,199,0.92)");
+    const badge = makeBadgeSprite(label, 1400, 438, "#92400e", "rgba(254,243,199,0.72)", 0.72);
     badge.position.copy(origin).add(new THREE.Vector3(0, 0, 460));
     grp.add(badge);
 
@@ -282,7 +287,7 @@
     const wireGeo = new THREE.BufferGeometry().setFromPoints(wirePts);
     grp.add(new THREE.LineSegments(
       wireGeo,
-      new THREE.LineBasicMaterial({ color: 0xd97706, transparent: true, opacity: 0.85 })
+      new THREE.LineBasicMaterial({ color: 0xd97706, transparent: true, opacity: 0.28 })
     ));
 
     // 4 translucent frustum side triangles
@@ -299,7 +304,7 @@
       new THREE.MeshBasicMaterial({
         color: 0xf59e0b,
         transparent: true,
-        opacity: 0.085,
+        opacity: 0.025,
         depthWrite: false,
         side: THREE.DoubleSide,
       })

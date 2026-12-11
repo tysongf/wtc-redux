@@ -224,7 +224,7 @@
     const h = Math.max(wrap.clientHeight, Math.round(w * 2 / 3));
     scene = new THREE.Scene();
 
-    camera = new THREE.PerspectiveCamera(21, w / h, 20, 100000);
+    camera = new THREE.PerspectiveCamera(21, w / h, 20, 400000);
     camera.up.set(0, 0, 1); // must be set BEFORE OrbitControls so +Z stays Up
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -236,11 +236,13 @@
     controls.dampingFactor = 0.08;
     controls.minPolarAngle = 0.04;
     controls.maxPolarAngle = Math.PI * 0.65;
+    controls.minDistance = 400;
+    controls.maxDistance = 42000;
 
     if (window.WTC_SCENE_ENV) {
       window.WTC_SCENE_ENV.apply(scene, {
-        cx: CX, cy: CY, groundSize: 60000, gridSize: 10000, gridDivs: 20,
-        skyRadius: 48000, footW: 4200, footD: 2100, roofZ: 7334, compassDist: 3600,
+        cx: CX, cy: CY, groundSize: 240000, gridSize: 10000, gridDivs: 20,
+        skyRadius: 180000, footW: 4200, footD: 2100, roofZ: 7334, compassDist: 3600,
         showCompass: false, showRuler: false,
       });
       neighborsGroup = window.WTC_SCENE_ENV.addWtc7Neighbors(scene);

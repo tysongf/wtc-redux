@@ -1,0 +1,159 @@
+// Shared Z-up daylight sky, street-level ground plaza, compass markers, and height scale
+// for WTC 1, WTC 2, and WTC 7 Three.js collapse viewers.
+(function () {
+  "use strict";
+
+  function makeSkyTexture() {
+    const c = document.createElement("canvas");
+    c.width = 4;
+    c.height = 256;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.00, "#6fa8df"); // zenith sky blue
+    grad.addColorStop(0.36, "#bfd9f2"); // mid sky
+    grad.addColorStop(0.49, "#e4eef7"); // bright horizon
+    grad.addColorStop(0.51, "#cfd9e4"); // ground horizon transition
+    grad.addColorStop(1.00, "#9aa8b8"); // below ground
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 4, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function makeBadgeSprite(text, scaleW, scaleH, fg, bg) {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 80;
+    const g = c.getContext("2d");
+    g.fillStyle = bg || "rgba(255,255,255,0.88)";
+    g.strokeStyle = "rgba(51,65,85,0.45)";
+    g.lineWidth = 4;
+    const r = 16;
+    g.beginPath();
+    g.moveTo(r, 4);
+    g.lineTo(252 - r, 4);
+    g.quadraticCurveTo(252, 4, 252, 4 + r);
+    g.lineTo(252, 76 - r);
+    g.quadraticCurveTo(252, 76, 252 - r, 76);
+    g.lineTo(4 + r, 76);
+    g.quadraticCurveTo(4, 76, 4, 76 - r);
+    g.lineTo(4, 4 + r);
+    g.quadraticCurveTo(4, 4, 4 + r, 4);
+    g.closePath();
+    g.fill();
+    g.stroke();
+
+    g.fillStyle = fg || "#0f172a";
+    g.font = "bold 36px system-ui, -apple-system, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, 128, 42);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(scaleW, scaleH, 1);
+    return sp;
+  }
+
+  function apply(scene, opts) {
+    const cx = opts.cx || 0;
+    const cy = opts.cy || 0;
+    const groundSize = opts.groundSize || 60000;
+    const gridSize = opts.gridSize || 10000;
+    const gridDivs = opts.gridDivs || 20;
+    const skyRadius = opts.skyRadius || 48000;
+    const footW = opts.footW || 4200;
+    const footD = opts.footD || 2100;
+    const roofZ = opts.roofZ || 7334;
+    const compassDist = opts.compassDist || 3600;
+
+    scene.background = new THREE.Color(0xdbe8f5);
+    scene.fog = new THREE.Fog(0xdbe8f5, skyRadius * 0.45, skyRadius * 0.98);
+
+    // Sky dome oriented with poles along +Z / -Z so horizon sits cleanly at z = 0
+    const skyGeo = new THREE.SphereGeometry(skyRadius, 24, 16);
+    const skyMat = new THREE.MeshBasicMaterial({
+      map: makeSkyTexture(),
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+    });
+    const skyDome = new THREE.Mesh(skyGeo, skyMat);
+    skyDome.rotation.x = Math.PI / 2;
+    skyDome.position.set(cx, cy, 0);
+    scene.add(skyDome);
+
+    // Solid street-level concrete ground plane at z = -6
+    const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize);
+    const groundMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide });
+    const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+    groundMesh.position.set(cx, cy, -6);
+    scene.add(groundMesh);
+
+    // Building plaza / footprint pad at z = -2.5
+    const padGeo = new THREE.PlaneGeometry(footW, footD);
+    const padMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, side: THREE.DoubleSide });
+    const padMesh = new THREE.Mesh(padGeo, padMat);
+    padMesh.position.set(cx, cy, -2.5);
+    scene.add(padMesh);
+
+    // Crisp ground grid at z = 0
+    const grid = new THREE.GridHelper(gridSize, gridDivs, 0x64748b, 0x94a3b8);
+    grid.rotation.x = Math.PI / 2;
+    grid.position.set(cx, cy, 0);
+    scene.add(grid);
+
+    // Ground compass markers (Sprites always stay upright & legible)
+    const cw = Math.round(gridSize * 0.13);
+    const ch = Math.round(cw * 0.3125);
+    const dirs = [
+      ["NORTH", cx, cy + compassDist],
+      ["SOUTH", cx, cy - compassDist],
+      ["EAST", cx + compassDist, cy],
+      ["WEST", cx - compassDist, cy],
+    ];
+    for (const [lbl, x, y] of dirs) {
+      const sp = makeBadgeSprite(lbl, cw, ch, "#0f172a", "rgba(255,255,255,0.88)");
+      sp.position.set(x, y, ch * 0.65);
+      scene.add(sp);
+    }
+
+    // Vertical height ruler alongside west edge of the building footprint
+    const rx = cx - Math.max(footW * 0.72, 1900);
+    const ry = cy;
+    const tick = Math.round(roofZ * 0.03);
+    const midZ = Math.round(roofZ * 0.5);
+    const rPos = new Float32Array([
+      rx, ry, 0, rx, ry, roofZ,
+      rx, ry, 0, rx + tick, ry, 0,
+      rx, ry, midZ, rx + tick, ry, midZ,
+      rx, ry, roofZ, rx + tick, ry, roofZ,
+    ]);
+    const rGeo = new THREE.BufferGeometry();
+    rGeo.setAttribute("position", new THREE.BufferAttribute(rPos, 3));
+    scene.add(new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({ color: 0x475569 })));
+
+    const lw = Math.round(cw * 1.15);
+    const lh = Math.round(lw * 0.3125);
+    const roofFt = Math.round(roofZ / 12);
+    const midFt = Math.round(midZ / 12);
+    const heightBadges = [
+      ["0 ft (Street)", 0],
+      [`${midFt} ft`, midZ],
+      [`${roofFt} ft (Roof)`, roofZ],
+    ];
+    for (const [txt, zz] of heightBadges) {
+      const sp = makeBadgeSprite(txt, lw, lh, "#1e293b", "rgba(241,245,249,0.92)");
+      sp.position.set(rx - lw * 0.55, ry, Math.max(lh * 0.6, zz));
+      scene.add(sp);
+    }
+
+    return { skyDome, groundMesh, padMesh, grid };
+  }
+
+  window.WTC_SCENE_ENV = { apply };
+})();
+

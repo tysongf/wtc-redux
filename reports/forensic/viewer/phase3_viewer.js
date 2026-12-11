@@ -34,13 +34,13 @@
         <button type="button" class="preset-btn" data-p3cam="east">East Face (Col 79)</button>
         <button type="button" class="preset-btn" data-p3cam="top">Top-Down</button>
         <span class="w12-legend">
-          <span><i style="background:#3b82f6"></i>Perimeter</span>
-          <span><i style="background:#22d3ee"></i>Interior Core</span>
-          <span><i style="background:#ef4444"></i>Column 79</span>
-          <span><i style="background:#f59e0b"></i>Penthouses</span>
+          <span><i style="background:#1d4ed8"></i>Perimeter</span>
+          <span><i style="background:#0f766e"></i>Interior Core</span>
+          <span><i style="background:#dc2626"></i>Column 79</span>
+          <span><i style="background:#d97706"></i>Penthouses</span>
         </span>
       </div>
-      <div id="p3-canvas-wrap" style="position:relative;width:100%;height:420px;background:#0f1318;border-bottom:1px solid var(--line)">
+      <div id="p3-canvas-wrap" style="position:relative;width:100%;height:420px;background:#cfe2f5;border-bottom:1px solid var(--line)">
         <div id="p3-hud" style="position:absolute;top:10px;left:12px;z-index:4;pointer-events:none;font:12px/1.45 ui-monospace,monospace;color:#e5e7eb;background:rgba(15,19,24,.78);padding:7px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.12)"></div>
       </div>
       <div style="padding:10px 14px 16px">
@@ -103,9 +103,9 @@
     const wrap = document.getElementById("p3-canvas-wrap");
     const w = Math.max(wrap.clientWidth, 320), h = 420;
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f1318);
 
     camera = new THREE.PerspectiveCamera(40, w / h, 20, 100000);
+    camera.up.set(0, 0, 1); // must be set BEFORE OrbitControls so +Z stays Up
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
@@ -114,19 +114,28 @@
     controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
+    controls.minPolarAngle = 0.04;
+    controls.maxPolarAngle = Math.PI * 0.495;
 
-    groundGrid = new THREE.GridHelper(9000, 18, 0x334155, 0x1e293b);
-    groundGrid.rotation.x = Math.PI / 2;
-    groundGrid.position.set(CX, CY, 0);
-    scene.add(groundGrid);
+    if (window.WTC_SCENE_ENV) {
+      window.WTC_SCENE_ENV.apply(scene, {
+        cx: CX, cy: CY, groundSize: 60000, gridSize: 10000, gridDivs: 20,
+        skyRadius: 48000, footW: 4200, footD: 2100, roofZ: 7334, compassDist: 3600,
+      });
+    } else {
+      scene.background = new THREE.Color(0xdbe8f5);
+      groundGrid = new THREE.GridHelper(9000, 18, 0x64748b, 0x94a3b8);
+      groundGrid.rotation.x = Math.PI / 2;
+      groundGrid.position.set(CX, CY, 0);
+      scene.add(groundGrid);
+    }
 
-    linePerim = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x3b82f6 }));
-    lineCore = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 }));
-    lineCol79 = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xef4444 }));
-    linePent = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b }));
+    linePerim = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x1d4ed8 }));
+    lineCore = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x0f766e, transparent: true, opacity: 0.80 }));
+    lineCol79 = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xdc2626 }));
+    linePent = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd97706 }));
     scene.add(linePerim, lineCore, lineCol79, linePent);
 
-    camera.up.set(0, 0, 1);
     setCameraPreset("iso");
 
     const loop = (ts) => {
@@ -167,8 +176,7 @@
       camera.position.set(8200, CY, 4100);
       controls.target.set(2700, CY, CZ);
     } else if (preset === "top") {
-      camera.up.set(0, 1, 0);
-      camera.position.set(CX, CY - 10, 12500);
+      camera.position.set(CX, CY - 200, 13500);
       controls.target.set(CX, CY, CZ);
     }
     controls.update();

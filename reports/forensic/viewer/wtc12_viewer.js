@@ -42,12 +42,12 @@
         <button type="button" class="preset-btn" data-w12cam="impact">Impact &amp; Hat Truss</button>
         <button type="button" class="preset-btn" data-w12cam="top">Top-Down Footprint</button>
         <span class="w12-legend">
-          <span><i style="background:#3b82f6"></i>Intact Tube/Core</span>
-          <span><i style="background:#f59e0b"></i>Crushing Zone</span>
-          <span><i style="background:#ef4444"></i>Overboard Shed</span>
+          <span><i style="background:#1d4ed8"></i>Intact Tube/Core</span>
+          <span><i style="background:#d97706"></i>Crushing Zone</span>
+          <span><i style="background:#dc2626"></i>Overboard Shed</span>
         </span>
       </div>
-      <div id="w12-canvas-wrap" style="position:relative;width:100%;height:420px;background:#0f1318;border-bottom:1px solid var(--line)">
+      <div id="w12-canvas-wrap" style="position:relative;width:100%;height:420px;background:#cfe2f5;border-bottom:1px solid var(--line)">
         <div id="w12-hud" style="position:absolute;top:10px;left:12px;z-index:4;pointer-events:none;font:12px/1.45 ui-monospace,monospace;color:#e5e7eb;background:rgba(15,19,24,.78);padding:7px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.12)"></div>
       </div>
       <div class="w12-chart-box" style="padding:10px 14px 16px">
@@ -112,9 +112,9 @@
     const wrap = document.getElementById("w12-canvas-wrap");
     const w = Math.max(wrap.clientWidth, 320), h = 420;
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f1318);
 
     camera = new THREE.PerspectiveCamera(40, w / h, 20, 120000);
+    camera.up.set(0, 0, 1); // must be set BEFORE OrbitControls so +Z stays Up
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
@@ -123,11 +123,20 @@
     controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
+    controls.minPolarAngle = 0.04;
+    controls.maxPolarAngle = Math.PI * 0.495;
 
-    // Ground plaza grid + 207'-2" x 207'-2" ECRL footprint boundary wire box:
-    groundGrid = new THREE.GridHelper(8000, 16, 0x334155, 0x1e293b);
-    groundGrid.rotation.x = Math.PI / 2;
-    scene.add(groundGrid);
+    if (window.WTC_SCENE_ENV) {
+      window.WTC_SCENE_ENV.apply(scene, {
+        cx: 0, cy: 0, groundSize: 90000, gridSize: 12000, gridDivs: 24,
+        skyRadius: 72000, footW: 2540, footD: 2540, roofZ: 16416, compassDist: 4200,
+      });
+    } else {
+      scene.background = new THREE.Color(0xdbe8f5);
+      groundGrid = new THREE.GridHelper(8000, 16, 0x64748b, 0x94a3b8);
+      groundGrid.rotation.x = Math.PI / 2;
+      scene.add(groundGrid);
+    }
 
     const fGeo = new THREE.BufferGeometry();
     const L = ECRL + 24.0, Htop = 16500.0;
@@ -137,15 +146,14 @@
       -L,-L,0, -L,-L,Htop,  L,-L,0, L,-L,Htop,  L,L,0, L,L,Htop,  -L,L,0, -L,L,Htop
     ]);
     fGeo.setAttribute("position", new THREE.BufferAttribute(bv, 3));
-    footBox = new THREE.LineSegments(fGeo, new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.35 }));
+    footBox = new THREE.LineSegments(fGeo, new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.45 }));
     scene.add(footBox);
 
-    lineIntact = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x3b82f6 }));
-    lineCrushed = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b }));
-    lineShed = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xef4444 }));
+    lineIntact = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x1d4ed8 }));
+    lineCrushed = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd97706 }));
+    lineShed = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xdc2626 }));
     scene.add(lineIntact, lineCrushed, lineShed);
 
-    camera.up.set(0, 0, 1);
     setCameraPreset("iso");
 
     const loop = (ts) => {
@@ -191,8 +199,7 @@
       camera.position.set(7800, -9200, zMid + 1400);
       controls.target.set(0, 0, zMid);
     } else if (preset === "top") {
-      camera.up.set(0, 1, 0);
-      camera.position.set(0, -10, 26000);
+      camera.position.set(0, -250, 26500);
       controls.target.set(0, 0, 8000);
     }
     controls.update();

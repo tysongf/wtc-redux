@@ -117,10 +117,10 @@
         <button type="button" class="preset-btn" data-cmp-jump="mid">+2.5 s Mid-Drop (Flat vs. Peel)</button>
         <button type="button" class="preset-btn" data-cmp-jump="late">+4.5 s (Video Gone vs. West Still Up)</button>
         <span class="w12-legend" style="margin-left:auto">
-          <span><i style="background:#3b82f6"></i>Perimeter</span>
-          <span><i style="background:#22d3ee"></i>Core</span>
-          <span><i style="background:#ef4444"></i>Col 79</span>
-          <span><i style="background:#f59e0b"></i>Penthouses</span>
+          <span><i style="background:#1d4ed8"></i>Perimeter</span>
+          <span><i style="background:#0f766e"></i>Core</span>
+          <span><i style="background:#dc2626"></i>Col 79</span>
+          <span><i style="background:#d97706"></i>Penthouses</span>
         </span>
       </div>
       <div class="cmp-grid">
@@ -203,11 +203,12 @@
 
   function initThree() {
     const wrap = document.getElementById("cmp-canvas-wrap");
+    wrap.style.background = "#cfe2f5";
     const w = Math.max(wrap.clientWidth, 320), h = H_CANVAS;
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f1318);
 
     camera = new THREE.PerspectiveCamera(40, w / h, 20, 100000);
+    camera.up.set(0, 0, 1); // must be set BEFORE OrbitControls so +Z stays Up
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
@@ -216,16 +217,26 @@
     controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
+    controls.minPolarAngle = 0.04;
+    controls.maxPolarAngle = Math.PI * 0.495;
 
-    groundGrid = new THREE.GridHelper(9000, 18, 0x334155, 0x1e293b);
-    groundGrid.rotation.x = Math.PI / 2;
-    groundGrid.position.set(CX, CY, 0);
-    scene.add(groundGrid);
+    if (window.WTC_SCENE_ENV) {
+      window.WTC_SCENE_ENV.apply(scene, {
+        cx: CX, cy: CY, groundSize: 60000, gridSize: 10000, gridDivs: 20,
+        skyRadius: 48000, footW: 4200, footD: 2100, roofZ: 7334, compassDist: 3600,
+      });
+    } else {
+      scene.background = new THREE.Color(0xdbe8f5);
+      groundGrid = new THREE.GridHelper(9000, 18, 0x64748b, 0x94a3b8);
+      groundGrid.rotation.x = Math.PI / 2;
+      groundGrid.position.set(CX, CY, 0);
+      scene.add(groundGrid);
+    }
 
-    linePerim = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x3b82f6 }));
-    lineCore = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 }));
-    lineCol79 = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xef4444 }));
-    linePent = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b }));
+    linePerim = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x1d4ed8 }));
+    lineCore = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x0f766e, transparent: true, opacity: 0.80 }));
+    lineCol79 = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xdc2626 }));
+    linePent = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd97706 }));
     scene.add(linePerim, lineCore, lineCol79, linePent);
 
     setCameraPreset("north");
@@ -275,8 +286,8 @@
     camera.up.set(0, 0, 1);
     if (preset === "north") {
       // Positioned due North (+Y) looking South toward the North Face -> +X (East) on Left, -X (West) on Right
-      camera.position.set(CX, 7400, 3900);
-      controls.target.set(CX, CY, 3650);
+      camera.position.set(CX, 7900, 3200);
+      controls.target.set(CX, CY, 3450);
     } else if (preset === "iso") {
       camera.position.set(7600, 6200, 7400);
       controls.target.set(CX, CY, CZ);

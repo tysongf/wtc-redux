@@ -1,5 +1,7 @@
 # WTC Revisited (`wtcredux.com`)
 
+🌐 **Live interactive site & 3D simulations: [https://wtcredux.com](https://wtcredux.com)**
+
 **Independent, pre-registered 3D structural physics audit of World Trade Center 1, 2, and 7.**
 Rebuilding all three skyscrapers from blueprints and testing them with explicit dynamics (`CalculiX` / `scipy`) shows that **WTC 1, WTC 2, and WTC 7's global collapse check out under physics — *except* NIST's WTC 7 Column 79 trigger**, where FOIA shop drawings reveal thick steel side cover plates NIST omitted (`0 / 41` walk-offs at `600 °C`) alongside `NCSTAR 1-9` Appendix E errors.
 

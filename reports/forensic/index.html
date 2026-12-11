@@ -167,14 +167,29 @@ td .step-btn{padding:2px 7px;font-size:11.5px}
   .wrap,.guide-wrap{display:block;padding:0;max-width:none}
 }
 /* Building switcher (Overview | WTC 7: Collapse | WTC 7: Floor 13 | WTC 1 | WTC 2) & Three.js Viewers */
-body.bldg-home #wtc7-reading,body.bldg-home #wtc7p3-view,body.bldg-home #wtc1-view,body.bldg-home #wtc2-view,body.bldg-home #splitter,body.bldg-home #viewer-pane,body.bldg-home #wtc7-tab-seg,body.bldg-home #layout-seg{display:none}
-body.bldg-home .reading-pane{flex:1 1 100%!important;min-width:0}
+body.bldg-home #wtc7-reading,body.bldg-home #wtc7p3-view,body.bldg-home #wtc7cmp-view,body.bldg-home #wtc1-view,body.bldg-home #wtc2-view,body.bldg-home #splitter,body.bldg-home #viewer-pane,body.bldg-home #wtc7-tab-seg,body.bldg-home #layout-seg{display:none}
+body.bldg-home .reading-pane,body.bldg-wtc7cmp .reading-pane{flex:1 1 100%!important;min-width:0}
 body:not(.bldg-home) #home-view{display:none}
+body:not(.bldg-wtc7cmp) #wtc7cmp-view{display:none}
+body.bldg-wtc7cmp #home-view,body.bldg-wtc7cmp #wtc7-reading,body.bldg-wtc7cmp #wtc7p3-view,body.bldg-wtc7cmp #wtc1-view,body.bldg-wtc7cmp #wtc2-view,body.bldg-wtc7cmp #splitter,body.bldg-wtc7cmp #viewer-pane,body.bldg-wtc7cmp #wtc7-tab-seg,body.bldg-wtc7cmp #layout-seg{display:none}
 body.bldg-wtc7 #wtc1-view,body.bldg-wtc7 #wtc2-view,body.bldg-wtc7 #wtc7p3-view,body.bldg-wtc7 #wtc12-viewer-app,body.bldg-wtc7 #phase3-viewer-app{display:none}
 body.bldg-wtc7p3 #wtc7-reading,body.bldg-wtc7p3 #wtc1-view,body.bldg-wtc7p3 #wtc2-view,body.bldg-wtc7p3 #wtc7-viewer-pane,body.bldg-wtc7p3 #wtc12-viewer-app,body.bldg-wtc7p3 #wtc7-tab-seg{display:none}
 body.bldg-wtc1 #wtc7-reading,body.bldg-wtc1 #wtc7p3-view,body.bldg-wtc1 #wtc2-view,body.bldg-wtc1 #wtc7-viewer-pane,body.bldg-wtc1 #phase3-viewer-app,body.bldg-wtc1 #wtc7-tab-seg{display:none}
 body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc7p3-view,body.bldg-wtc2 #wtc1-view,body.bldg-wtc2 #wtc7-viewer-pane,body.bldg-wtc2 #phase3-viewer-app,body.bldg-wtc2 #wtc7-tab-seg{display:none}
 .home-wrap{max-width:980px;margin:0 auto;padding:28px 24px 64px}
+.cmp-wrap{max-width:1280px;margin:0 auto;padding:24px 24px 64px}
+.cmp-box{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:18px 0 22px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.cmp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-bottom:1px solid var(--line)}
+@media (max-width:880px){.cmp-grid{grid-template-columns:1fr}}
+.cmp-panel{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--line)}
+.cmp-panel:last-child{border-right:0}
+@media (max-width:880px){.cmp-panel{border-right:0;border-bottom:1px solid var(--line)}.cmp-panel:last-child{border-bottom:0}}
+.cmp-phead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--th);border-bottom:1px solid var(--line);font:12.5px/1.3 system-ui,sans-serif}
+.cmp-stage{position:relative;width:100%;height:380px;background:#0f1318;overflow:hidden}
+.cmp-video{width:100%;height:100%;object-fit:contain;display:block;background:#0f1318}
+.cmp-hud{position:absolute;top:10px;left:10px;right:10px;z-index:4;pointer-events:none;font:12px/1.45 ui-monospace,monospace;color:#e5e7eb;background:rgba(15,19,24,.78);padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.12);max-width:max-content}
+.cmp-orient{position:absolute;bottom:8px;left:10px;right:10px;z-index:4;pointer-events:none;display:flex;justify-content:space-between;font:700 11px/1 system-ui,sans-serif;letter-spacing:.04em;color:#e2e8f0;text-shadow:0 1px 3px #000}
+.cmp-orient span{background:rgba(15,19,24,.72);padding:4px 8px;border-radius:4px;border:1px solid rgba(255,255,255,.14)}
 .bldg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0 26px}
 @media (max-width:820px){.bldg-grid{grid-template-columns:1fr}}
 .bldg-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,.04)}
@@ -216,6 +231,7 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc7p3-view,body.bldg-wtc2 #wtc1-vi
     <div class="seg" id="bldg-seg" role="tablist" aria-label="Building study">
       <button type="button" role="tab" data-bldg="home" aria-selected="true" class="active">Overview</button>
       <button type="button" role="tab" data-bldg="wtc7p3" aria-selected="false">WTC 7: Collapse</button>
+      <button type="button" role="tab" data-bldg="wtc7cmp" aria-selected="false">Video vs. Sim</button>
       <button type="button" role="tab" data-bldg="wtc7" aria-selected="false">WTC 7: Floor 13</button>
       <button type="button" role="tab" data-bldg="wtc1" aria-selected="false">WTC 1</button>
       <button type="button" role="tab" data-bldg="wtc2" aria-selected="false">WTC 2</button>
@@ -253,6 +269,7 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc7p3-view,body.bldg-wtc2 #wtc1-vi
           <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
             <button type="button" class="step-btn" data-p3-play="D0">&#9654; Watch Collapse in 3D</button>
             <button type="button" class="step-btn secondary" data-goto-bldg="wtc7p3">Read WTC 7 Collapse &rarr;</button>
+            <button type="button" class="step-btn secondary" data-goto-bldg="wtc7cmp">Video vs. Sim &rarr;</button>
           </div>
         </section>
 
@@ -1133,6 +1150,9 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
         <h2>Why does the north wall look like &ldquo;free fall&rdquo; &mdash; and where does our cool-steel model differ from video?</h2>
         <p><b>What matches the video:</b> In all <b>50 of 50</b> runs, the East Penthouse drops first before the north exterior wall starts down. Once the hollow perimeter facade loses its interior core bracing, the tall unbraced outer wall columns snap cleanly together at their floor splices, giving a peak <code>2.25 s</code>-averaged downward acceleration of <b>0.918 g</b> in baseline (<code>0.940 g</code> median, up to <code>1.025 g</code>)&mdash;matching near-free-fall video measurements <em>without</em> weakening lower perimeter columns beforehand.</p>
         <p><b>What differs from video (and why the west half appears mid-air in the 3D replay):</b> First, in the real footage there was a <b>6.9-second</b> delay between East Penthouse drop and North Roofline drop, and the whole north facade then descended nearly level across its full width. In our cool <code>20 &deg;C</code> baseline run (<code>D0</code>), the east half detaches early (<code>4.02 s</code>) while the unheated central core resists for another <b>~5.5 seconds</b> before snapping at <code>G4 = 9.93 s</code> (and <code>1 in.</code> north motion begins <code>0.28 s</code> before <code>G2</code>). Second, by pre-registered rule (<code>phase3/building_model.py</code>), each simulation ends <code>2.0 s</code> after <code>G4</code> (<code>11.93 s</code> in <code>D0</code>, final keyframe <code>11.75 s</code>)&mdash;so the west half is <em>not</em> standing at arrest; at <code>11.75 s</code> it has already dropped <b>143 ft</b> (<code>min 107.5 ft</code>) and is plunging at <b>90 ft/s (~1.0 g)</b>. Reminder: Phase 3 assumes Column 79 already failed; whether fire caused that trigger belongs to Phase 1 (still open) and Phase 2 (skipped).</p>
+        <div class="card-actions">
+          <button type="button" class="step-btn" data-goto-bldg="wtc7cmp">&#9654; Open Side-by-Side Video vs. Simulation</button>
+        </div>
       </section>
 
       <section class="audit-card" id="p3-card-gate">
@@ -1158,6 +1178,56 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
           <summary>Show all 50 completed Phase 3 simulations &amp; raw event timings (<code>G1</code>&ndash;<code>G5</code>)</summary>
           <div class="tw"><table><thead><tr><th>Run ID</th><th>Group</th><th>Outcome</th><th>G1 (s)</th><th>G2 (s)</th><th>G3 (s, col)</th><th>G4 (s)</th><th>G5 (s)</th><th>E-tilt (in.)</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc7p3-matrix-tbody"></tbody></table></div>
         </details>
+      </section>
+    </article>
+
+    <article id="wtc7cmp-view" class="cmp-wrap">
+      <div class="guide-hero">
+        <div class="eyebrow">WTC 7 &middot; Real Video vs. Simulation Comparison &middot; Synchronized North Face</div>
+        <h1>Straight-Down Drop vs. Sideways Peel: Placing the 9/11 Video Next to Our Simulation</h1>
+        <p class="lead">Although all <b>50 / 50</b> Phase 3 runs collapse completely at near free-fall (<code>~0.94 g</code>), the <b>way</b> the North Face drops in our cool-steel simulation looks strikingly different from the actual 9/11 footage. Press <b>Play Synced</b> or jump between timestamps below to compare both side by side.</p>
+      </div>
+
+      <div class="cmp-box">
+        <div id="wtc7-compare-app"></div>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-tile"><div class="stat-val">&lt; 0.2 s</div><div class="stat-lbl">Real video E&ndash;W roofline lag (drops level straight down)</div></div>
+        <div class="stat-tile"><div class="stat-val">~5.4 s</div><div class="stat-lbl"><code>D0</code> sim E&ndash;W roofline lag (east peels off before west)</div></div>
+        <div class="stat-tile"><div class="stat-val">~7.0 s</div><div class="stat-lbl">Real video pause (East Penthouse &rarr; North Wall)</div></div>
+        <div class="stat-tile"><div class="stat-val">1.59 s</div><div class="stat-lbl"><code>D0</code> sim delay (East Penthouse &rarr; North Wall)</div></div>
+      </div>
+
+      <section class="audit-card" id="cmp-card-diff">
+        <div class="card-top"><span class="qnum">What the Side-by-Side Shows</span><div class="chips"><span class="chip warn">Major Visual Divergence</span></div></div>
+        <h2>In real footage, the entire 329-ft North Wall drops level from below. In our cool simulation, it tears down from East to West.</h2>
+        <ul class="tight">
+          <li><b>1. No sideways peel in the real video:</b> Tracking pixel height across WTC 7&rsquo;s north roofline in <code>WTC7_CBS2_WEST_UNCOMP-new.mp4</code> (29.97 fps, looking south so East is on the left and West on the right), East, Center, and West corners all stay stationary through the <b>7.0-second pause</b> after the East Penthouse falls, then descend almost simultaneously starting at <code>8.60 s</code>. By <code>+3.4 s</code> into the global drop (<code>12.00 s</code>), East, Center, and West have dropped essentially together (within ~<b>&lt; 0.2 s</b> across the full width) until vanishing straight behind foreground buildings.</li>
+          <li><b>2. Progressive East-to-West unzipping in our ambient <code>20 &deg;C</code> model (<code>D0</code>):</b> With Column 79 disabled on the east side and all other core columns still at room temperature (<code>20 &deg;C</code>), the East edge of the North Wall shears away at <code>G5 = 4.02 s</code> and falls <b>433 ft</b> by <code>t = 8.00 s</code>&mdash;while the West corner of the North Wall has moved just <b>0.5 ft</b>. Only after the last central/west core columns snap at <code>G4 = 9.93 s</code> does the West side finally plunge (<code>188.7 ft</code> down by <code>11.75 s</code> at <code>90 ft/s</code>).</li>
+          <li><b>3. Even removing 3 columns at once (<code>RU</code>) still falls east-first:</b> Switch the <b>Sim Model</b> dropdown above to <code>RU</code> (Columns 79, 80, and 81 cut simultaneously over 7 storeys) and jump to <code>+2.5 s Mid-Drop</code>: while tighter than <code>D0</code>, the East corner still leads the West corner by <b>~137–160 ft</b>.</li>
+        </ul>
+      </section>
+
+      <section class="audit-card" id="cmp-card-why">
+        <div class="card-top"><span class="qnum">Root Causes &amp; Honest Interpretation</span><div class="chips"><span class="chip info">Unheated Core vs. NIST Case B vs. Symmetry</span></div></div>
+        <h2>Why does our simulation differ from the video &mdash; and what remains unresolved?</h2>
+        <p>Because our rules forbid tuning a model post-hoc to &ldquo;make the collapse look nicer,&rdquo; we keep this discrepancy visible and examine the three physical explanations side by side:</p>
+        <ul class="tight">
+          <li><b>1. Unheated core bias in Phase 3 (cool <code>20 &deg;C</code> baseline):</b> Phase 3 intentionally tested whether losing Column 79 <em>alone</em> brings down a full-strength, room-temperature building (skipping Phase 2&rsquo;s <code>300&ndash;600 &deg;C</code> fire-weakening maps across the central and west core). Because columns 61&ndash;78 in the center/west still had <code>100%</code> room-temperature steel strength, they stubbornly braced the west side for an extra <b>~5.5 s</b> while the east floors tore away&mdash;creating both the compressed <code>1.59 s</code> East-Penthouse pause and the dramatic east-to-west lean.</li>
+          <li><b>2. NIST&rsquo;s &ldquo;core-first from below&rdquo; sequence (not yet tested here):</b> In NCSTAR 1-9 &sect;12.5 (&ldquo;Case B&rdquo;), NIST&rsquo;s heated ANSYS/LS-DYNA sequence collapsed interior core columns moving east-to-west <em>inside</em> the perimeter shell <b>first</b> (during the ~7-second pause after the East Penthouse dropped, invisible behind the facade), leaving the entire perimeter shell hollow and simultaneously unsupported from below so all four walls dropped nearly flat together. Because we did not run Phase 2 fire weakening on the interior core, Phase 3 never gave the interior core a head start ahead of the north exterior wall.</li>
+          <li><b>3. The symmetry critique remains a real quantitative bar:</b> At the same time, critics (including UAF 2020) point out that holding a <b>329-ft</b> facade within <b>&lt; 0.2 s</b> of level across its full width requires the interior core and lower facade resistance to drop out with remarkable horizontal uniformity across the building&rsquo;s footprint&mdash;whether via NIST&rsquo;s heated interior-core unzipping (which took <code>~3.9 s</code> silently behind the intact facade before the perimeter buckled at the lower floors) or another mechanism. Either way, our ambient <code>D0</code> model clearly does <em>not</em> reproduce the symmetric straight-down kinematics seen on camera, even though it already reproduces both East-Penthouse precedence and <code>~0.94 g</code> near-free-fall once exterior restraint fails.</li>
+        </ul>
+      </section>
+
+      <section class="audit-card" id="cmp-card-cal">
+        <div class="card-top"><span class="qnum">Footage Calibration</span><div class="chips"><span class="chip ok">Archive.org CBS2 West View</span></div></div>
+        <h2>How the Video &amp; 3D Simulation Are Synchronized</h2>
+        <ul class="tight">
+          <li><b>Video clip:</b> <code>WTC7_CBS2_WEST_UNCOMP-new.mp4</code> (<a href="https://archive.org/details/WTC7_Collapse" target="_blank" rel="noopener">Internet Archive WTC7_Collapse collection</a>, re-encoded cleanly to <code>540&times;360</code>, <code>29.97 fps</code>, <code>940 KB</code> H.264 with half-second keyframes for frame-accurate scrubbing). Camera looks roughly south-southwest toward the North Face (so <b>East / Column 79 side is on the left</b> and <b>West is on the right</b>).</li>
+          <li><b>Measured video landmarks:</b> East Penthouse begins dropping at <b>1.60 s</b>; full-width North Roofline begins dropping straight down at <b>8.60 s</b> (<code>+7.00 s</code> pause, matching NIST NCSTAR 1-9 &sect;12.5.3&rsquo;s <code>6.9 s</code> Camera 3 interval); roofline disappears behind foreground buildings at <b>~12.8 s</b> (<code>+4.2 s</code> after North onset).</li>
+          <li><b>Two sync lock modes:</b> By default, <b>North Wall Drop (&Delta;t = 0)</b> aligns the instant the North Roofline starts moving in the video (<code>8.60 s</code>) with <code>G5</code> in the selected simulation (<code>4.02 s</code> in <code>D0</code>). Switching to <b>East Penthouse Drop (&Delta;t = 0)</b> instead locks the first visible failure (<code>1.60 s</code> vs. <code>G2 = 2.43 s</code> in <code>D0</code>) so you can watch the <code>~5.4 s</code> timing gap unfold in real time.</li>
+        </ul>
       </section>
     </article>
   </div>
@@ -1341,6 +1411,7 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
 <script src="viewer/wtc12_viewer.js"></script>
 <script src="viewer/phase3_data/phase3_bundle.js"></script>
 <script src="viewer/phase3_viewer.js"></script>
+<script src="viewer/wtc7_compare.js"></script>
 <script>
 (function(){
   var W7 = window.WTC7;
@@ -1354,7 +1425,7 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
   var rawHash = location.hash.slice(1);
   var hashParams = new URLSearchParams(rawHash.indexOf('=') >= 0 ? rawHash : '');
   var bParam = hashParams.get('bldg');
-  var validBldgs = { home: 1, wtc7: 1, wtc7p3: 1, wtc1: 1, wtc2: 1 };
+  var validBldgs = { home: 1, wtc7: 1, wtc7p3: 1, wtc7cmp: 1, wtc1: 1, wtc2: 1 };
   var curBldg = (bParam && validBldgs[bParam]) ? bParam : (W7.initBldg && validBldgs[W7.initBldg] ? W7.initBldg : 'home');
   var curTab = W7.initTab || 'guide', curLayout = W7.initLayout || 'split';
   var brandTitle = document.getElementById('brand-title');
@@ -1363,6 +1434,7 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
     home: { title: 'WTC Revisited', sub: 'wtcredux.com · Independent Physics Audit & 3D Models', page: 'WTC Revisited (wtcredux.com) — Independent WTC Physics Audit & 3D Models' },
     wtc7: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 7 Floor 13 Fire Audit & 3D Shell Model', page: 'WTC 7 Floor 13 Fire Audit — WTC Revisited (wtcredux.com)' },
     wtc7p3: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 7 Collapse (47 Storeys, 50 Runs) & 3D Model', page: 'WTC 7 Whole-Building Collapse — WTC Revisited (wtcredux.com)' },
+    wtc7cmp: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 7 Real 9/11 Video vs. Phase 3 Simulation (Synced)', page: 'WTC 7 Video vs. Simulation — WTC Revisited (wtcredux.com)' },
     wtc1: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 1 Impact, Fire, Collapse & 3D Model', page: 'WTC 1 (North Tower) Audit — WTC Revisited (wtcredux.com)' },
     wtc2: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 2 Impact, Fire, 45° Tilt & 3D Model', page: 'WTC 2 (South Tower) Audit — WTC Revisited (wtcredux.com)' }
   };
@@ -1458,7 +1530,7 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
   W7.syncHash = syncHash;
 
   function applyUI(){
-    document.body.classList.remove('tab-guide', 'tab-report', 'layout-split', 'layout-reading', 'layout-3d', 'bldg-home', 'bldg-wtc7', 'bldg-wtc7p3', 'bldg-wtc1', 'bldg-wtc2');
+    document.body.classList.remove('tab-guide', 'tab-report', 'layout-split', 'layout-reading', 'layout-3d', 'bldg-home', 'bldg-wtc7', 'bldg-wtc7p3', 'bldg-wtc7cmp', 'bldg-wtc1', 'bldg-wtc2');
     document.body.classList.add('tab-' + curTab, 'layout-' + curLayout, 'bldg-' + curBldg);
     bldgBtns.forEach(function(btn){
       var on = btn.getAttribute('data-bldg') === curBldg;
@@ -1482,6 +1554,11 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
     if (curBldg === 'wtc7' && W7.viewer) W7.viewer.setContext(curTab, curLayout);
     if (curBldg === 'wtc7p3' && window.WTC7_P3_VIEWER) {
       requestAnimationFrame(function(){ window.WTC7_P3_VIEWER.resize(); });
+    }
+    if (curBldg === 'wtc7cmp' && window.WTC7_CMP_VIEWER) {
+      requestAnimationFrame(function(){ window.WTC7_CMP_VIEWER.resize(); });
+    } else if (window.WTC7_CMP_VIEWER) {
+      window.WTC7_CMP_VIEWER.pause();
     }
     if ((curBldg === 'wtc1' || curBldg === 'wtc2') && window.WTC12_VIEWER) {
       requestAnimationFrame(function(){ window.WTC12_VIEWER.resize(); });

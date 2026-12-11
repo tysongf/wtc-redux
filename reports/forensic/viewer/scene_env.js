@@ -160,6 +160,37 @@
     return { skyDome, groundMesh, padMesh, grid };
   }
 
-  window.WTC_SCENE_ENV = { apply };
+  function addWtc7Neighbors(scene) {
+    const grp = new THREE.Group();
+    const specs = [
+      // Building 1: BMCC 199 Chambers St wing (foreground left along camera sightline)
+      { x0: -3300, x1: -2100, y0: 6600, y1: 11800, h: 2700, fill: 0xd6cbb8, fillOp: 0.28, edge: 0x64748b },
+      // Building 2: Stepped white building NW across Barclay St (foreground right-center)
+      { x0: -1400, x1: -750, y0: 3000, y1: 4700, h: 3750, fill: 0xe2e8f0, fillOp: 0.30, edge: 0x475569 },
+      { x0: -2100, x1: -1400, y0: 3000, y1: 4700, h: 4120, fill: 0xe2e8f0, fillOp: 0.30, edge: 0x475569 },
+    ];
+    for (const s of specs) {
+      const geo = new THREE.BoxGeometry(s.x1 - s.x0, s.y1 - s.y0, s.h);
+      const fillMat = new THREE.MeshBasicMaterial({
+        color: s.fill,
+        transparent: true,
+        opacity: s.fillOp,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(geo, fillMat);
+      mesh.position.set(0.5 * (s.x0 + s.x1), 0.5 * (s.y0 + s.y1), 0.5 * s.h);
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo),
+        new THREE.LineBasicMaterial({ color: s.edge, transparent: true, opacity: 0.55 })
+      );
+      edges.position.copy(mesh.position);
+      grp.add(mesh, edges);
+    }
+    scene.add(grp);
+    return grp;
+  }
+
+  window.WTC_SCENE_ENV = { apply, addWtc7Neighbors };
 })();
 

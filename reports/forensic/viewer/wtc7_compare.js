@@ -21,7 +21,7 @@
     RU_debris: "RU_debris — UAF Benchmark + WTC 1 Debris",
   };
 
-  let scene, camera, renderer, controls, videoEl;
+  let scene, camera, renderer, controls, videoEl, neighborsGroup;
   let linePerim, lineCore, lineCol79, linePent, groundGrid;
   let activeRunId = "D0";
   let syncMode = "north"; // "north" (lock at G5 / North Wall) | "ep" (lock at G2 / East Penthouse)
@@ -138,6 +138,7 @@
           <div class="cmp-phead">
             <b>Phase 3 Simulation &mdash; Calibrated Camera Match</b>
             <span>
+              <label class="small" style="display:inline-flex;align-items:center;gap:4px;margin-right:6px;cursor:pointer"><input type="checkbox" id="cmp-neighbors-chk" checked> Foreground bldgs</label>
               <button type="button" class="preset-btn active" data-cmpcam="match">Match Video</button>
               <button type="button" class="preset-btn" data-cmpcam="full">Full Building</button>
               <button type="button" class="preset-btn" data-cmpcam="iso">Iso NE</button>
@@ -187,6 +188,12 @@
     host.querySelectorAll("[data-cmpcam]").forEach((btn) => {
       btn.addEventListener("click", () => setCameraPreset(btn.getAttribute("data-cmpcam")));
     });
+    const nbChk = document.getElementById("cmp-neighbors-chk");
+    if (nbChk) {
+      nbChk.addEventListener("change", () => {
+        if (neighborsGroup) neighborsGroup.visible = nbChk.checked;
+      });
+    }
     host.querySelectorAll("[data-cmp-jump]").forEach((btn) => {
       btn.addEventListener("click", () => jumpMilestone(btn.getAttribute("data-cmp-jump")));
     });
@@ -227,6 +234,9 @@
         skyRadius: 48000, footW: 4200, footD: 2100, roofZ: 7334, compassDist: 3600,
         showCompass: false, showRuler: false,
       });
+      neighborsGroup = window.WTC_SCENE_ENV.addWtc7Neighbors(scene);
+      const nbChk = document.getElementById("cmp-neighbors-chk");
+      if (nbChk && neighborsGroup) neighborsGroup.visible = nbChk.checked;
     } else {
       scene.background = new THREE.Color(0xdbe8f5);
       groundGrid = new THREE.GridHelper(9000, 18, 0x64748b, 0x94a3b8);

@@ -122,6 +122,7 @@
         cx: CX, cy: CY, groundSize: 60000, gridSize: 10000, gridDivs: 20,
         skyRadius: 48000, footW: 4200, footD: 2100, roofZ: 7334, compassDist: 3600,
       });
+      window.WTC_SCENE_ENV.addWtc7Neighbors(scene);
     } else {
       scene.background = new THREE.Color(0xdbe8f5);
       groundGrid = new THREE.GridHelper(9000, 18, 0x64748b, 0x94a3b8);

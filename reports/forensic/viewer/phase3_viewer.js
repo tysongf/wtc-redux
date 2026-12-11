@@ -7,7 +7,7 @@
   if (!DATA || !host || typeof THREE === "undefined") return;
 
   const CX = 2122.0, CY = 832.0, CZ = 3700.0;
-  let scene, camera, renderer, controls, animReq = null, camFov = null;
+  let scene, camera, renderer, controls, animReq = null, camFov = null, wtc7Facade = null;
   let linePerim, lineCore, lineCol79, linePent, groundGrid;
   let activeRunId = "D0";
   let curT = 0.0, playing = false, speed = 1.0, lastTs = 0;
@@ -33,6 +33,11 @@
         <button type="button" class="preset-btn" data-p3cam="north">North Face</button>
         <button type="button" class="preset-btn" data-p3cam="east">East Face (Col 79)</button>
         <button type="button" class="preset-btn" data-p3cam="top">Top-Down</button>
+        <span style="display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding-left:8px;border-left:1px solid var(--line)">
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="p3-tex-chk" checked> Texture</label>
+          <input type="range" id="p3-tex-op" min="0" max="1" step="0.05" value="0.65" title="WTC 7 facade texture opacity" style="width:68px;vertical-align:middle">
+          <span class="small" id="p3-tex-val" style="min-width:30px">65%</span>
+        </span>
         <span class="w12-legend">
           <span><i style="background:#1d4ed8"></i>Perimeter</span>
           <span><i style="background:#0f766e"></i>Interior Core</span>
@@ -84,6 +89,25 @@
     host.querySelectorAll("[data-p3cam]").forEach((btn) => {
       btn.addEventListener("click", () => setCameraPreset(btn.getAttribute("data-p3cam")));
     });
+    const texChk = document.getElementById("p3-tex-chk");
+    const texOp = document.getElementById("p3-tex-op");
+    const texVal = document.getElementById("p3-tex-val");
+    if (texChk && texOp && texVal) {
+      texChk.addEventListener("change", () => {
+        if (wtc7Facade) wtc7Facade.setEnabled(texChk.checked);
+        texOp.style.opacity = texChk.checked ? "1" : "0.45";
+      });
+      texOp.addEventListener("input", () => {
+        const v = parseFloat(texOp.value) || 0;
+        texVal.textContent = `${Math.round(v * 100)}%`;
+        if (v > 0 && !texChk.checked) {
+          texChk.checked = true;
+          texOp.style.opacity = "1";
+          if (wtc7Facade) wtc7Facade.setEnabled(true);
+        }
+        if (wtc7Facade) wtc7Facade.setOpacity(v);
+      });
+    }
     document.getElementById("p3-svg").addEventListener("click", (e) => {
       const svg = e.currentTarget;
       const pt = svg.getBoundingClientRect();
@@ -126,6 +150,12 @@
       });
       window.WTC_SCENE_ENV.addWtc7Neighbors(scene);
       camFov = window.WTC_SCENE_ENV.addVideoCameraFov(scene);
+      const texChk = document.getElementById("p3-tex-chk");
+      const texOp = document.getElementById("p3-tex-op");
+      wtc7Facade = window.WTC_SCENE_ENV.createWtc7Facade(scene, {
+        enabled: texChk ? texChk.checked : true,
+        opacity: texOp ? parseFloat(texOp.value) : 0.65,
+      });
     } else {
       scene.background = new THREE.Color(0xdbe8f5);
       groundGrid = new THREE.GridHelper(9000, 18, 0x64748b, 0x94a3b8);
@@ -224,6 +254,7 @@
     lineCore.geometry.setAttribute("position", new THREE.BufferAttribute(buildBuf(pts, kf.core_segs), 3));
     lineCol79.geometry.setAttribute("position", new THREE.BufferAttribute(buildBuf(pts, kf.col79_segs), 3));
     linePent.geometry.setAttribute("position", new THREE.BufferAttribute(buildBuf(pts, kf.pent_segs), 3));
+    if (wtc7Facade) wtc7Facade.update(kf, pts);
 
     document.getElementById("p3-t-readout").textContent = `t = ${t.toFixed(2)} s`;
     updateHUD(t);

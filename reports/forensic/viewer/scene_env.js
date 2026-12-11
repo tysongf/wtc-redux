@@ -331,6 +331,240 @@
     return { group: grp, updateVisibility };
   }
 
-  window.WTC_SCENE_ENV = { apply, addWtc7Neighbors, addVideoCameraFov };
+  function makeWtc7FacadeTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const g = c.getContext("2d");
+
+    // Warm grey-brown granite spandrel base (top and bottom bands)
+    g.fillStyle = "#76635b";
+    g.fillRect(0, 0, 256, 256);
+
+    // Subtle horizontal stone panel highlights & joint lines on spandrels
+    g.fillStyle = "#8a766d";
+    g.fillRect(0, 6, 256, 3);
+    g.fillRect(0, 198, 256, 3);
+    g.fillStyle = "#5c4b44";
+    g.fillRect(0, 32, 256, 2);
+    g.fillRect(0, 224, 256, 2);
+
+    // Dark reflective ribbon window band across the middle (y = 64..192)
+    const wGrad = g.createLinearGradient(0, 64, 0, 192);
+    wGrad.addColorStop(0.0, "#24303d");
+    wGrad.addColorStop(0.45, "#3a4c5e");
+    wGrad.addColorStop(1.0, "#2a3542");
+    g.fillStyle = wGrad;
+    g.fillRect(0, 64, 256, 128);
+
+    // Window sill & head shadow edges
+    g.fillStyle = "#1e293b";
+    g.fillRect(0, 64, 256, 4);
+    g.fillRect(0, 188, 256, 4);
+
+    // Vertical aluminum window mullions every 64 px
+    g.fillStyle = "#64748b";
+    for (let x = 62; x < 256; x += 64) {
+      g.fillRect(x, 64, 4, 128);
+    }
+
+    // Narrow vertical granite column piers at left/right bay edges
+    g.fillStyle = "#68564e";
+    g.fillRect(0, 0, 8, 256);
+    g.fillRect(248, 0, 8, 256);
+
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.RepeatWrapping != null) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+    }
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function makeWtc7PenthouseTexture() {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const g = c.getContext("2d");
+
+    // Pale steel-grey corrugated louver siding
+    g.fillStyle = "#b6c0cc";
+    g.fillRect(0, 0, 128, 128);
+
+    g.fillStyle = "#8592a2";
+    for (let y = 4; y < 128; y += 8) {
+      g.fillRect(0, y, 128, 2);
+    }
+
+    g.fillStyle = "#9aa6b5";
+    g.fillRect(0, 0, 2, 128);
+    g.fillRect(63, 0, 2, 128);
+
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.RepeatWrapping != null) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+    }
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function buildQuadSpec(segs, pts0, upOrder, uDiv, vDiv, absoluteV) {
+    const vertMap = new Map();
+    const hEdges = [];
+    const minDz = upOrder ? 10 : 5;
+    for (let i = 0; i < segs.length; i += 2) {
+      const a = segs[i], b = segs[i + 1];
+      const ax = pts0[a * 3], ay = pts0[a * 3 + 1], az = pts0[a * 3 + 2];
+      const bx = pts0[b * 3], by = pts0[b * 3 + 1], bz = pts0[b * 3 + 2];
+      const dx = Math.abs(ax - bx), dy = Math.abs(ay - by), dz = Math.abs(az - bz);
+      if (dx < 5 && dy < 5 && dz > minDz) {
+        const lo = az < bz ? a : b;
+        const hi = az < bz ? b : a;
+        vertMap.set(upOrder ? lo : hi, upOrder ? hi : lo);
+      } else if (dz < 10) {
+        hEdges.push([a, b]);
+      }
+    }
+
+    const quads = [];
+    const uvs = [];
+    for (let i = 0; i < hEdges.length; i++) {
+      const a = hEdges[i][0], b = hEdges[i][1];
+      const oa = vertMap.get(a), ob = vertMap.get(b);
+      if (oa == null || ob == null) continue;
+      const q = upOrder ? [a, b, ob, oa] : [oa, ob, b, a];
+      quads.push(q);
+
+      const p0 = q[0] * 3, p1 = q[1] * 3, p3 = q[3] * 3;
+      const span = Math.hypot(pts0[p1] - pts0[p0], pts0[p1 + 1] - pts0[p0 + 1]);
+      const u1 = Math.max(0.5, span / uDiv);
+      const zLo = pts0[p0 + 2], zHi = pts0[p3 + 2];
+      const v0 = absoluteV ? zLo / vDiv : 0;
+      const v1 = absoluteV ? zHi / vDiv : Math.max(0.5, (zHi - zLo) / vDiv);
+      uvs.push(0, v0, u1, v0, u1, v1, 0, v0, u1, v1, 0, v1);
+    }
+    return { quads, uv: new Float32Array(uvs) };
+  }
+
+  function createWtc7Facade(scene, opts = {}) {
+    const initialOpacity = opts.opacity != null ? opts.opacity : 0.65;
+    let enabled = opts.enabled !== false;
+    let currentOpacity = Math.max(0, Math.min(1, initialOpacity));
+
+    const wallMat = new THREE.MeshBasicMaterial({
+      map: makeWtc7FacadeTexture(),
+      transparent: true,
+      opacity: currentOpacity,
+      side: THREE.DoubleSide,
+      depthWrite: currentOpacity >= 0.96,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+    const pentMat = new THREE.MeshBasicMaterial({
+      map: makeWtc7PenthouseTexture(),
+      transparent: true,
+      opacity: currentOpacity,
+      side: THREE.DoubleSide,
+      depthWrite: currentOpacity >= 0.96,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+
+    const wallMesh = new THREE.Mesh(new THREE.BufferGeometry(), wallMat);
+    const pentMesh = new THREE.Mesh(new THREE.BufferGeometry(), pentMat);
+    wallMesh.frustumCulled = false;
+    pentMesh.frustumCulled = false;
+
+    const grp = new THREE.Group();
+    grp.name = "wtc7Facade";
+    grp.add(wallMesh, pentMesh);
+    grp.visible = enabled && currentOpacity > 0;
+    scene.add(grp);
+
+    const quadCache = new WeakMap();
+    function extractQuads(kf) {
+      let cached = quadCache.get(kf);
+      if (cached) return cached;
+      const pts0 = kf.frames[0].pts;
+      cached = {
+        wall: buildQuadSpec(kf.perim_segs, pts0, true, 240, 154, true),
+        pent: buildQuadSpec(kf.pent_segs, pts0, false, 180, 180, false),
+      };
+      quadCache.set(kf, cached);
+      return cached;
+    }
+
+    function applyQuads(mesh, spec, pts) {
+      const isNewSpec = mesh._lastSpec !== spec;
+      if (isNewSpec) {
+        const posBuf = new Float32Array(spec.quads.length * 18);
+        const posAttr = new THREE.BufferAttribute(posBuf, 3);
+        mesh.geometry.setAttribute("position", posAttr);
+        mesh.geometry.setAttribute("uv", new THREE.BufferAttribute(spec.uv, 2));
+        mesh._lastSpec = spec;
+        mesh._posBuf = posBuf;
+        mesh._posAttr = posAttr;
+      }
+      const out = mesh._posBuf;
+      const qs = spec.quads;
+      for (let i = 0; i < qs.length; i++) {
+        const q = qs[i];
+        const a = q[0] * 3, b = q[1] * 3, c = q[2] * 3, d = q[3] * 3;
+        const o = i * 18;
+        // Triangle 1: (a, b, c)
+        out[o] = pts[a]; out[o + 1] = pts[a + 1]; out[o + 2] = pts[a + 2];
+        out[o + 3] = pts[b]; out[o + 4] = pts[b + 1]; out[o + 5] = pts[b + 2];
+        out[o + 6] = pts[c]; out[o + 7] = pts[c + 1]; out[o + 8] = pts[c + 2];
+        // Triangle 2: (a, c, d)
+        out[o + 9] = pts[a]; out[o + 10] = pts[a + 1]; out[o + 11] = pts[a + 2];
+        out[o + 12] = pts[c]; out[o + 13] = pts[c + 1]; out[o + 14] = pts[c + 2];
+        out[o + 15] = pts[d]; out[o + 16] = pts[d + 1]; out[o + 17] = pts[d + 2];
+      }
+      mesh._posAttr.needsUpdate = true;
+      if (isNewSpec && mesh.geometry.computeBoundingSphere) {
+        mesh.geometry.computeBoundingSphere();
+      }
+    }
+
+    let lastKf = null, lastPts = null;
+    function update(kf, pts) {
+      if (!kf || !kf.frames || !kf.frames.length || !pts) return;
+      lastKf = kf;
+      lastPts = pts;
+      if (!grp.visible) return;
+      const specs = extractQuads(kf);
+      applyQuads(wallMesh, specs.wall, pts);
+      applyQuads(pentMesh, specs.pent, pts);
+    }
+
+    function syncVisibility() {
+      const nextVis = enabled && currentOpacity > 0;
+      grp.visible = nextVis;
+      if (nextVis && lastKf && lastPts) update(lastKf, lastPts);
+    }
+
+    function setEnabled(on) {
+      enabled = !!on;
+      syncVisibility();
+    }
+
+    function setOpacity(val) {
+      currentOpacity = Math.max(0, Math.min(1, +val || 0));
+      wallMat.opacity = currentOpacity;
+      pentMat.opacity = currentOpacity;
+      const dw = currentOpacity >= 0.96;
+      wallMat.depthWrite = dw;
+      pentMat.depthWrite = dw;
+      syncVisibility();
+    }
+
+    return { group: grp, update, setEnabled, setOpacity };
+  }
+
+  window.WTC_SCENE_ENV = { apply, addWtc7Neighbors, addVideoCameraFov, createWtc7Facade };
 })();
 

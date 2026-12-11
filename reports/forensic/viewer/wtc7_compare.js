@@ -21,7 +21,7 @@
     RU_debris: "RU_debris — UAF Benchmark + WTC 1 Debris",
   };
 
-  let scene, camera, renderer, controls, videoEl, neighborsGroup, camFov;
+  let scene, camera, renderer, controls, videoEl, neighborsGroup, camFov, wtc7Facade = null;
   let linePerim, lineCore, lineCol79, linePent, groundGrid;
   let activeRunId = "D0";
   let curRelT = 0.0;
@@ -126,6 +126,11 @@
         <button type="button" class="preset-btn" data-cmp-jump="peel">+2.5 s &middot; East Peels Early</button>
         <button type="button" class="preset-btn" data-cmp-jump="north">+7.0 s &middot; Real North Wall Drops</button>
         <button type="button" class="preset-btn" data-cmp-jump="mid">+9.5 s &middot; Mid-Collapse</button>
+        <span style="display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding-left:8px;border-left:1px solid var(--line)">
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="cmp-tex-chk" checked> WTC 7 Texture</label>
+          <input type="range" id="cmp-tex-op" min="0" max="1" step="0.05" value="0.65" title="WTC 7 facade texture opacity" style="width:68px;vertical-align:middle">
+          <span class="small" id="cmp-tex-val" style="min-width:30px">65%</span>
+        </span>
         <span class="w12-legend" style="margin-left:auto">
           <span><i style="background:#1d4ed8"></i>Perimeter</span>
           <span><i style="background:#0f766e"></i>Core</span>
@@ -206,6 +211,25 @@
     host.querySelectorAll("[data-cmp-jump]").forEach((btn) => {
       btn.addEventListener("click", () => jumpMilestone(btn.getAttribute("data-cmp-jump")));
     });
+    const texChk = document.getElementById("cmp-tex-chk");
+    const texOp = document.getElementById("cmp-tex-op");
+    const texVal = document.getElementById("cmp-tex-val");
+    if (texChk && texOp && texVal) {
+      texChk.addEventListener("change", () => {
+        if (wtc7Facade) wtc7Facade.setEnabled(texChk.checked);
+        texOp.style.opacity = texChk.checked ? "1" : "0.45";
+      });
+      texOp.addEventListener("input", () => {
+        const v = parseFloat(texOp.value) || 0;
+        texVal.textContent = `${Math.round(v * 100)}%`;
+        if (v > 0 && !texChk.checked) {
+          texChk.checked = true;
+          texOp.style.opacity = "1";
+          if (wtc7Facade) wtc7Facade.setEnabled(true);
+        }
+        if (wtc7Facade) wtc7Facade.setOpacity(v);
+      });
+    }
     document.getElementById("cmp-svg").addEventListener("click", (e) => {
       const svg = e.currentTarget;
       const pt = svg.getBoundingClientRect();
@@ -249,6 +273,12 @@
       const nbChk = document.getElementById("cmp-neighbors-chk");
       if (nbChk && neighborsGroup) neighborsGroup.visible = nbChk.checked;
       camFov = window.WTC_SCENE_ENV.addVideoCameraFov(scene);
+      const texChk = document.getElementById("cmp-tex-chk");
+      const texOp = document.getElementById("cmp-tex-op");
+      wtc7Facade = window.WTC_SCENE_ENV.createWtc7Facade(scene, {
+        enabled: texChk ? texChk.checked : true,
+        opacity: texOp ? parseFloat(texOp.value) : 0.65,
+      });
     } else {
       scene.background = new THREE.Color(0xdbe8f5);
       groundGrid = new THREE.GridHelper(9000, 18, 0x64748b, 0x94a3b8);
@@ -390,6 +420,7 @@
       lineCore.geometry.setAttribute("position", new THREE.BufferAttribute(buildBuf(pts, kf.core_segs), 3));
       lineCol79.geometry.setAttribute("position", new THREE.BufferAttribute(buildBuf(pts, kf.col79_segs), 3));
       linePent.geometry.setAttribute("position", new THREE.BufferAttribute(buildBuf(pts, kf.pent_segs), 3));
+      if (wtc7Facade) wtc7Facade.update(kf, pts);
     }
 
     updateHUDs(tVid, tVidRaw, tSim, tSimRaw, b, pts);

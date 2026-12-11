@@ -29,6 +29,12 @@
   let playRequested = false;
   let speed = 0.5;
   let lastTs = 0;
+  let settingPreset = false;
+
+  function setSimOrientVisible(vis) {
+    const el = document.getElementById("cmp-sim-orient");
+    if (el) el.style.display = vis ? "" : "none";
+  }
 
   // Cached per-run geometry lookups (5 eastmost and 5 westmost north-roofline nodes)
   const roofNodeCache = {};
@@ -162,7 +168,7 @@
           </div>
           <div class="cmp-stage" id="cmp-canvas-wrap">
             <button type="button" class="cam-reset-btn" id="cmp-cam-reset" title="Reset 3D camera to calibrated video match">&#8634; Reset Camera</button>
-            <div class="cmp-orient"><span>&larr; EAST (Col 79 side)</span><span>WEST &rarr;</span></div>
+            <div class="cmp-orient" id="cmp-sim-orient"><span>&larr; EAST (Col 79 side)</span><span>WEST &rarr;</span></div>
           </div>
           <div id="cmp-sim-hud" class="cmp-status"></div>
         </div>
@@ -265,6 +271,8 @@
     controls.maxPolarAngle = Math.PI * 0.65;
     controls.minDistance = 400;
     controls.maxDistance = 42000;
+    controls.addEventListener("start", () => { if (!settingPreset) setSimOrientVisible(false); });
+    controls.addEventListener("change", () => { if (!settingPreset) setSimOrientVisible(false); });
 
     if (window.WTC_SCENE_ENV) {
       window.WTC_SCENE_ENV.apply(scene, {
@@ -364,9 +372,12 @@
       controls.target.set(CX, CY, CZ);
     }
     const prevDamp = controls.enableDamping;
+    settingPreset = true;
     controls.enableDamping = false;
     controls.update();
     controls.enableDamping = prevDamp;
+    settingPreset = false;
+    setSimOrientVisible(preset === "match");
   }
 
   function interpPts(kf, t) {

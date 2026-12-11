@@ -7,7 +7,7 @@
   if (!DATA || !host || typeof THREE === "undefined") return;
 
   const CX = 2122.0, CY = 832.0, CZ = 3700.0;
-  let scene, camera, renderer, controls, animReq = null;
+  let scene, camera, renderer, controls, animReq = null, camFov = null;
   let linePerim, lineCore, lineCol79, linePent, groundGrid;
   let activeRunId = "D0";
   let curT = 0.0, playing = false, speed = 1.0, lastTs = 0;
@@ -123,6 +123,7 @@
         skyRadius: 48000, footW: 4200, footD: 2100, roofZ: 7334, compassDist: 3600,
       });
       window.WTC_SCENE_ENV.addWtc7Neighbors(scene);
+      camFov = window.WTC_SCENE_ENV.addVideoCameraFov(scene);
     } else {
       scene.background = new THREE.Color(0xdbe8f5);
       groundGrid = new THREE.GridHelper(9000, 18, 0x64748b, 0x94a3b8);
@@ -158,6 +159,7 @@
         lastTs = ts;
       }
       controls.update();
+      if (camFov) camFov.updateVisibility(camera);
       renderer.render(scene, camera);
     };
     requestAnimationFrame(loop);

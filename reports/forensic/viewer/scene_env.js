@@ -191,6 +191,141 @@
     return grp;
   }
 
-  window.WTC_SCENE_ENV = { apply, addWtc7Neighbors };
+  function addVideoCameraFov(scene, opts = {}) {
+    const pos = opts.pos || [-5513, 13054, 1600];
+    const target = opts.target || [2268, 843, 6450];
+    const fovDeg = opts.fovDeg != null ? opts.fovDeg : 21;
+    const aspect = opts.aspect != null ? opts.aspect : 1.5;
+    const length = opts.length != null ? opts.length : 14500;
+    const margin = opts.margin != null ? opts.margin : 1200;
+    const minApexDist = opts.minApexDist != null ? opts.minApexDist : 1600;
+    const label = opts.label || "CBS2 Camera (21° FOV)";
+
+    const origin = new THREE.Vector3(pos[0], pos[1], pos[2]);
+    const aim = new THREE.Vector3(target[0], target[1], target[2]);
+    const fwd = aim.clone().sub(origin).normalize();
+    const worldUp = new THREE.Vector3(0, 0, 1);
+    const right = new THREE.Vector3().crossVectors(fwd, worldUp).normalize();
+    const camUp = new THREE.Vector3().crossVectors(right, fwd).normalize();
+
+    const grp = new THREE.Group();
+    grp.name = "videoCameraFov";
+
+    const basisMat = new THREE.Matrix4().makeBasis(right, camUp, fwd.clone().negate());
+
+    // Camera housing placed slightly behind apex along -fwd
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(360, 260, 240),
+      new THREE.MeshBasicMaterial({ color: 0x1e293b })
+    );
+    body.position.copy(origin).addScaledVector(fwd, -180);
+    body.quaternion.setFromRotationMatrix(basisMat);
+    grp.add(body);
+
+    // Telephoto lens barrel aligned along +fwd (CylinderGeometry defaults to +Y)
+    const lens = new THREE.Mesh(
+      new THREE.CylinderGeometry(75, 95, 320, 16),
+      new THREE.MeshBasicMaterial({ color: 0x334155 })
+    );
+    lens.position.copy(origin).addScaledVector(fwd, 100);
+    lens.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fwd);
+    grp.add(lens);
+
+    // Vertical elevation mast from street level (z=0) up to camera apex
+    const mastGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(origin.x, origin.y, 0),
+      origin.clone(),
+    ]);
+    grp.add(new THREE.Line(
+      mastGeo,
+      new THREE.LineBasicMaterial({ color: 0xb45309, transparent: true, opacity: 0.65 })
+    ));
+
+    // Amber badge above camera rig
+    const badge = makeBadgeSprite(label, 1500, 468, "#78350f", "rgba(254,243,199,0.92)");
+    badge.position.copy(origin).add(new THREE.Vector3(0, 0, 460));
+    grp.add(badge);
+
+    // Frustum pyramid corners at mid (0.5 * length) and far (length)
+    const tanHalfV = Math.tan(((fovDeg * Math.PI) / 180) * 0.5);
+    const tanHalfH = tanHalfV * aspect;
+
+    function cornerAt(dist, sx, sy) {
+      return origin.clone()
+        .addScaledVector(fwd, dist)
+        .addScaledVector(right, sx * dist * tanHalfH)
+        .addScaledVector(camUp, sy * dist * tanHalfV);
+    }
+
+    const farTL = cornerAt(length, -1, 1);
+    const farTR = cornerAt(length, 1, 1);
+    const farBR = cornerAt(length, 1, -1);
+    const farBL = cornerAt(length, -1, -1);
+
+    const midDist = length * 0.5;
+    const midTL = cornerAt(midDist, -1, 1);
+    const midTR = cornerAt(midDist, 1, 1);
+    const midBR = cornerAt(midDist, 1, -1);
+    const midBL = cornerAt(midDist, -1, -1);
+
+    const wirePts = [
+      // 4 rays from apex
+      origin, farTL,
+      origin, farTR,
+      origin, farBR,
+      origin, farBL,
+      // far rectangle
+      farTL, farTR, farTR, farBR, farBR, farBL, farBL, farTL,
+      // mid rectangle
+      midTL, midTR, midTR, midBR, midBR, midBL, midBL, midTL,
+    ];
+    const wireGeo = new THREE.BufferGeometry().setFromPoints(wirePts);
+    grp.add(new THREE.LineSegments(
+      wireGeo,
+      new THREE.LineBasicMaterial({ color: 0xd97706, transparent: true, opacity: 0.85 })
+    ));
+
+    // 4 translucent frustum side triangles
+    const sideVerts = new Float32Array([
+      origin.x, origin.y, origin.z, farTL.x, farTL.y, farTL.z, farTR.x, farTR.y, farTR.z,
+      origin.x, origin.y, origin.z, farTR.x, farTR.y, farTR.z, farBR.x, farBR.y, farBR.z,
+      origin.x, origin.y, origin.z, farBR.x, farBR.y, farBR.z, farBL.x, farBL.y, farBL.z,
+      origin.x, origin.y, origin.z, farBL.x, farBL.y, farBL.z, farTL.x, farTL.y, farTL.z,
+    ]);
+    const sideGeo = new THREE.BufferGeometry();
+    sideGeo.setAttribute("position", new THREE.BufferAttribute(sideVerts, 3));
+    grp.add(new THREE.Mesh(
+      sideGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.085,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    ));
+
+    scene.add(grp);
+
+    const rel = new THREE.Vector3();
+    function updateVisibility(threeCam) {
+      if (!threeCam || !threeCam.position) return;
+      rel.copy(threeCam.position).sub(origin);
+      const distToApex = rel.length();
+      const w = rel.dot(fwd);
+      const u = rel.dot(right);
+      const v = rel.dot(camUp);
+      const insideFrustum =
+        w > -200 &&
+        w < length + margin &&
+        Math.abs(u) < Math.max(margin, w * tanHalfH + margin) &&
+        Math.abs(v) < Math.max(margin, w * tanHalfV + margin);
+      grp.visible = !(distToApex < minApexDist || insideFrustum);
+    }
+
+    return { group: grp, updateVisibility };
+  }
+
+  window.WTC_SCENE_ENV = { apply, addWtc7Neighbors, addVideoCameraFov };
 })();
 

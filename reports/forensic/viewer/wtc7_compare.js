@@ -21,7 +21,7 @@
     RU_debris: "RU_debris — UAF Benchmark + WTC 1 Debris",
   };
 
-  let scene, camera, renderer, controls, videoEl, neighborsGroup;
+  let scene, camera, renderer, controls, videoEl, neighborsGroup, camFov;
   let linePerim, lineCore, lineCol79, linePent, groundGrid;
   let activeRunId = "D0";
   let curRelT = 0.0;
@@ -246,6 +246,7 @@
       neighborsGroup = window.WTC_SCENE_ENV.addWtc7Neighbors(scene);
       const nbChk = document.getElementById("cmp-neighbors-chk");
       if (nbChk && neighborsGroup) neighborsGroup.visible = nbChk.checked;
+      camFov = window.WTC_SCENE_ENV.addVideoCameraFov(scene);
     } else {
       scene.background = new THREE.Color(0xdbe8f5);
       groundGrid = new THREE.GridHelper(9000, 18, 0x64748b, 0x94a3b8);
@@ -297,6 +298,7 @@
         lastTs = ts;
       }
       controls.update();
+      if (camFov) camFov.updateVisibility(camera);
       renderer.render(scene, camera);
     };
     requestAnimationFrame(loop);

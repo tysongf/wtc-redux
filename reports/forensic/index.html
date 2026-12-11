@@ -248,6 +248,15 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc7p3-view,body.bldg-wtc2 #wtc1-vi
 @media (max-width:680px){.cn-next{align-items:flex-start;text-align:left;margin-left:0;max-width:none}}
 .cn-kicker{font:700 11px/1.3 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .cn-teaser{font-size:14px;line-height:1.45;color:var(--fg)}
+.open-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0 16px}
+@media (max-width:760px){.open-grid{grid-template-columns:1fr}}
+.open-card{background:var(--th);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.oc-kicker{font:700 11px/1.3 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--warn);margin-bottom:3px}
+.open-card h3{margin:2px 0 6px;font-size:16.5px;line-height:1.35}
+.open-card p{font-size:14.5px;line-height:1.55;margin:0}
+.cta-box{background:color-mix(in srgb,var(--accent) 8%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:8px;padding:15px 18px;margin-top:14px}
+.cta-box h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+.cta-box p{margin:0;font-size:14.5px;line-height:1.55}
 </style></head><body class="tab-guide layout-split bldg-home">
 <header class="site-bar">
   <a class="brand" href="#bldg=home" data-goto-bldg="home" style="text-decoration:none;color:inherit"><b id="brand-title">WTC Revisited</b><span id="brand-sub">wtcredux.com &middot; Independent Physics Audit &amp; 3D Models</span></a>
@@ -1347,8 +1356,41 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
         <ul class="tight">
           <li><b>Confirmed &mdash; Twin Towers (Chapters 1 &amp; 2):</b> Both WTC 1 and WTC 2 survive initial jet impact with under <code>1 in.</code> of sag, reach collapse initiation once stripped fireproofing lets fires weaken exposed trusses and core columns (<code>~89 min</code> and <code>~39 min</code>), crush all 110 storeys under gravity even through WTC 2&rsquo;s <code>45&deg;</code> east tilt, and smoothly hide brief multi-g impact jolts when sampled at <code>30 fps</code>.</li>
           <li><b>Confirmed &mdash; WTC 7 Global Collapse Given Column 79 Failure (Chapter 4):</b> Across <code>50 / 50</code> 3D scenarios&mdash;down to cutting Column 79 on just <code>1 floor</code>&mdash;the east interior tears away, the East Penthouse drops first, and the north wall accelerates near free-fall (<code>~0.94 g</code>).</li>
-          <li><b>Still Open &mdash; WTC 7 Initiation &amp; Straight-Down Kinematics (Chapters 3 &amp; 5):</b> Under uniform <code>600 &deg;C</code> heating (and even <code>1,000 &deg;C</code> on NIST steel), Column 79&rsquo;s blueprint side cover plates prevent lateral girder walk-off (<code>0/41</code> runs; Eurocode 3 steel rolls <code>87&deg;</code> and pulls axially backward at <code>825&ndash;881 &deg;C</code>). Meanwhile, our unheated Phase 3 model peels east-to-west over <code>~5.4 s</code> rather than pausing <code>~7.0 s</code> and dropping within <code>&lt; 0.2 s</code> of level as seen on CBS2 video.</li>
         </ul>
+
+        <h3 style="margin-top:16px">Two Big Questions Still Wide Open</h3>
+        <div class="open-grid">
+          <div class="open-card">
+            <div>
+              <div class="oc-kicker">Open Puzzle #1 &middot; Chapter 3 (Floor 13)</div>
+              <h3>What Actually Triggered Column 79?</h3>
+              <p>Office-fire heat easily snaps Column 79&rsquo;s steel bolts at <b>297 &deg;F (147 &deg;C)</b> purely through thermal expansion&mdash;no melting needed. Yet once Floor 13 is rebuilt faithfully from the Frankel shop drawings (restoring the thick steel side cover plates NIST left out and the true <b>4.17&deg;</b> bearing angle), the girder never walks off sideways: <b>0 of 41</b> uniform-heating runs at <code>600 &deg;C</code> lose the seat, and cranking the baseline all the way to <b>1,832 &deg;F (1,000 &deg;C)</b> on NIST&rsquo;s own steel curves still stops at <b>4.04 in.</b> against the west side plate. Only switching to faster-softening Eurocode 3 steel unseats it&mdash;not by sliding sideways, but by rolling <b>87&deg;</b> onto its side at <b>1,517 &deg;F (825 &deg;C)</b> and pulling straight backward off the seat at <b>1,618 &deg;F (881 &deg;C)</b>.</p>
+            </div>
+            <div class="card-actions" style="border-top:0;margin-top:2px;padding-top:0">
+              <button type="button" class="step-btn" data-goto-bldg="wtc7" data-viewer="a=baseline_peak1000_r0.5&amp;b=baseline_EC3_peak1000_r0.5">Inspect 1,000 &deg;C Floor 13 in 3D &rarr;</button>
+            </div>
+          </div>
+
+          <div class="open-card">
+            <div>
+              <div class="oc-kicker">Open Puzzle #2 &middot; Chapter 5 (Video vs. Sim)</div>
+              <h3>Why Did the Real North Wall Drop Straight Down Level?</h3>
+              <p>Even assuming Column 79 fails and confirming <b>50 / 50</b> total collapse at near free-fall (<code>~0.94 g</code>), putting the CBS2 footage side by side with our ambient <code>20 &deg;C</code> model exposes a stark visual mismatch. On video, the entire <b>329-ft</b> North Wall holds steady through a <b>~7.0 s</b> pause after the East Penthouse falls, then drops straight down almost level (<code>&lt; 0.2 s</code> east-to-west lag). Our unheated simulation peels east-to-west over <b>~5.4 s</b> because cool central and west core columns keep bracing the west side. Whether multi-hour interior fires (Phase 2) can silently hollow out the core inside that 7-second pause&mdash;and drop the whole facade within <code>0.2 s</code> of level&mdash;remains an open, testable quantitative bar.</p>
+            </div>
+            <div class="card-actions" style="border-top:0;margin-top:2px;padding-top:0">
+              <a class="step-btn secondary" href="#wtc7-compare-app" style="text-decoration:none">Scrub Video vs. Sim Again &uarr;</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="cta-box">
+          <h3>Don&rsquo;t Take Anyone&rsquo;s Word for It &mdash; Stress-Test the Physics Yourself</h3>
+          <p>Every blueprint reading, SHA-256 pre-registered rule, and 3D simulation solver here is open source. Scrub the 3D models frame by frame, inspect the Floor 13 side-plate collision at <code>1,000 &deg;C</code>, or fork the repository to test the next frontier: coupling multi-hour compartment fires (Phase 2) directly into the 47-storey collapse.</p>
+          <div class="hero-cta">
+            <button type="button" class="step-btn" data-goto-bldg="wtc7" data-viewer="a=baseline_peak1000_r0.5&amp;b=baseline_EC3_peak1000_r0.5">&#9654; Inspect Floor 13 (NIST vs. EC3 1,000 &deg;C)</button>
+            <a class="step-btn secondary" href="https://github.com/tysongf/wtc-redux" target="_blank" rel="noopener" style="text-decoration:none">Explore Open-Source Code &amp; Blueprints on GitHub &nearr;</a>
+          </div>
+        </div>
       </section>
 
       <nav class="chapter-nav" aria-label="Chapter navigation">

@@ -12,8 +12,7 @@
   const VID_GONE = 12.80; // Main north roofline disappears behind foreground buildings
   const VID_DUR = 16.90;
 
-  const CX = 2122.0, CY = 832.0, CZ = 3700.0;
-  const H_CANVAS = 380;
+  const CX = 2118.0, CY = 842.5, CZ = 3700.0;
 
   const RUN_LABELS = {
     D0: "D0 — NIST Baseline (Col 79 Unbraced 9 Storeys, 20 °C)",
@@ -131,22 +130,23 @@
           </div>
           <div class="cmp-stage">
             <video id="cmp-video" class="cmp-video" src="assets/wtc7_north_face.mp4" poster="assets/wtc7_north_face_poster.jpg" preload="auto" muted playsinline></video>
-            <div id="cmp-vid-hud" class="cmp-hud"></div>
             <div class="cmp-orient"><span>&larr; EAST (Col 79 side)</span><span>WEST &rarr;</span></div>
           </div>
+          <div id="cmp-vid-hud" class="cmp-status"></div>
         </div>
         <div class="cmp-panel">
           <div class="cmp-phead">
-            <b>Phase 3 Simulation &mdash; Matching North Face View</b>
+            <b>Phase 3 Simulation &mdash; Calibrated Camera Match</b>
             <span>
-              <button type="button" class="preset-btn" data-cmpcam="north">North Face</button>
+              <button type="button" class="preset-btn active" data-cmpcam="match">Match Video</button>
+              <button type="button" class="preset-btn" data-cmpcam="full">Full Building</button>
               <button type="button" class="preset-btn" data-cmpcam="iso">Iso NE</button>
             </span>
           </div>
           <div class="cmp-stage" id="cmp-canvas-wrap">
-            <div id="cmp-sim-hud" class="cmp-hud"></div>
             <div class="cmp-orient"><span>&larr; EAST (Col 79 side)</span><span>WEST &rarr;</span></div>
           </div>
+          <div id="cmp-sim-hud" class="cmp-status"></div>
         </div>
       </div>
       <div style="padding:10px 14px 16px">
@@ -204,10 +204,11 @@
   function initThree() {
     const wrap = document.getElementById("cmp-canvas-wrap");
     wrap.style.background = "#cfe2f5";
-    const w = Math.max(wrap.clientWidth, 320), h = H_CANVAS;
+    const w = Math.max(wrap.clientWidth, 320);
+    const h = Math.max(wrap.clientHeight, Math.round(w * 2 / 3));
     scene = new THREE.Scene();
 
-    camera = new THREE.PerspectiveCamera(40, w / h, 20, 100000);
+    camera = new THREE.PerspectiveCamera(21, w / h, 20, 100000);
     camera.up.set(0, 0, 1); // must be set BEFORE OrbitControls so +Z stays Up
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -218,12 +219,13 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.minPolarAngle = 0.04;
-    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.maxPolarAngle = Math.PI * 0.65;
 
     if (window.WTC_SCENE_ENV) {
       window.WTC_SCENE_ENV.apply(scene, {
         cx: CX, cy: CY, groundSize: 60000, gridSize: 10000, gridDivs: 20,
         skyRadius: 48000, footW: 4200, footD: 2100, roofZ: 7334, compassDist: 3600,
+        showCompass: false, showRuler: false,
       });
     } else {
       scene.background = new THREE.Color(0xdbe8f5);
@@ -239,7 +241,7 @@
     linePent = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd97706 }));
     scene.add(linePerim, lineCore, lineCol79, linePent);
 
-    setCameraPreset("north");
+    setCameraPreset("match");
 
     const loop = (ts) => {
       requestAnimationFrame(loop);
@@ -283,12 +285,24 @@
 
   function setCameraPreset(preset) {
     if (!camera || !controls) return;
+    host.querySelectorAll("[data-cmpcam]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-cmpcam") === preset);
+    });
     camera.up.set(0, 0, 1);
-    if (preset === "north") {
-      // Positioned due North (+Y) looking South toward the North Face -> +X (East) on Left, -X (West) on Right
-      camera.position.set(CX, 7900, 3200);
-      controls.target.set(CX, CY, 3450);
+    if (preset === "match") {
+      // Exact CBS2 telephoto NNW calibration (~1,200 ft North-Northwest, az=32 deg, 21 deg FOV)
+      camera.fov = 21;
+      camera.updateProjectionMatrix();
+      camera.position.set(-5513, 13054, 1600);
+      controls.target.set(2268, 843, 6450);
+    } else if (preset === "full") {
+      camera.fov = 38;
+      camera.updateProjectionMatrix();
+      camera.position.set(-4800, 14800, 3600);
+      controls.target.set(CX, CY, 3550);
     } else if (preset === "iso") {
+      camera.fov = 38;
+      camera.updateProjectionMatrix();
       camera.position.set(7600, 6200, 7400);
       controls.target.set(CX, CY, CZ);
     }
@@ -367,7 +381,7 @@
       else if (tVid >= VID_EP) vStage = "East Penthouse Falling / ~7 s Pause (Wall Intact)";
       const note = (tVidRaw > VID_DUR) ? " [end of clip]" : "";
       vHud.innerHTML = `Video: <b>${tVid.toFixed(2)} s</b>${note} &middot; Ref: <b>${(tVid - VID_NW >= 0 ? "+" : "") + (tVid - VID_NW).toFixed(2)} s</b> from Wall Drop<br>` +
-        `Stage: <b style="color:#86efac">${vStage}</b>`;
+        `Stage: <b style="color:var(--ok)">${vStage}</b>`;
     }
 
     const sHud = document.getElementById("cmp-sim-hud");
@@ -382,8 +396,8 @@
       else if (ev.G1 != null && tSim >= ev.G1) sStage = "Col 79 Buckled";
       const note = (tSimRaw < 0) ? " [pre-t=0]" : (tSimRaw > b.tMax ? " [sim stopped]" : "");
       sHud.innerHTML = `Sim (<code>${activeRunId}</code>): <b>${tSim.toFixed(2)} s</b>${note} &middot; ${sStage}<br>` +
-        `East Roof Drop: <b style="color:#fca5a5">${drops.eastFt.toFixed(1)} ft</b> &middot; ` +
-        `West Roof Drop: <b style="color:#93c5fd">${drops.westFt.toFixed(1)} ft</b> &middot; ` +
+        `East Roof Drop: <b style="color:var(--bad)">${drops.eastFt.toFixed(1)} ft</b> &middot; ` +
+        `West Roof Drop: <b style="color:var(--accent)">${drops.westFt.toFixed(1)} ft</b> &middot; ` +
         `Lag: <b>${diff >= 0 ? "+" : ""}${diff.toFixed(1)} ft</b>`;
     }
   }
@@ -513,7 +527,8 @@
   function resize() {
     const wrap = document.getElementById("cmp-canvas-wrap");
     if (!wrap || !renderer || !camera || wrap.clientWidth < 50) return;
-    const w = wrap.clientWidth, h = H_CANVAS;
+    const w = wrap.clientWidth;
+    const h = Math.max(wrap.clientHeight, Math.round(w * 2 / 3));
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);

@@ -69,6 +69,8 @@
     const footD = opts.footD || 2100;
     const roofZ = opts.roofZ || 7334;
     const compassDist = opts.compassDist || 3600;
+    const showCompass = opts.showCompass !== false;
+    const showRuler = opts.showRuler !== false;
 
     scene.background = new THREE.Color(0xdbe8f5);
     scene.fog = new THREE.Fog(0xdbe8f5, skyRadius * 0.45, skyRadius * 0.98);
@@ -109,46 +111,50 @@
     // Ground compass markers (Sprites always stay upright & legible)
     const cw = Math.round(gridSize * 0.13);
     const ch = Math.round(cw * 0.3125);
-    const dirs = [
-      ["NORTH", cx, cy + compassDist],
-      ["SOUTH", cx, cy - compassDist],
-      ["EAST", cx + compassDist, cy],
-      ["WEST", cx - compassDist, cy],
-    ];
-    for (const [lbl, x, y] of dirs) {
-      const sp = makeBadgeSprite(lbl, cw, ch, "#0f172a", "rgba(255,255,255,0.88)");
-      sp.position.set(x, y, ch * 0.65);
-      scene.add(sp);
+    if (showCompass) {
+      const dirs = [
+        ["NORTH", cx, cy + compassDist],
+        ["SOUTH", cx, cy - compassDist],
+        ["EAST", cx + compassDist, cy],
+        ["WEST", cx - compassDist, cy],
+      ];
+      for (const [lbl, x, y] of dirs) {
+        const sp = makeBadgeSprite(lbl, cw, ch, "#0f172a", "rgba(255,255,255,0.88)");
+        sp.position.set(x, y, ch * 0.65);
+        scene.add(sp);
+      }
     }
 
     // Vertical height ruler alongside west edge of the building footprint
-    const rx = cx - Math.max(footW * 0.72, 1900);
-    const ry = cy;
-    const tick = Math.round(roofZ * 0.03);
-    const midZ = Math.round(roofZ * 0.5);
-    const rPos = new Float32Array([
-      rx, ry, 0, rx, ry, roofZ,
-      rx, ry, 0, rx + tick, ry, 0,
-      rx, ry, midZ, rx + tick, ry, midZ,
-      rx, ry, roofZ, rx + tick, ry, roofZ,
-    ]);
-    const rGeo = new THREE.BufferGeometry();
-    rGeo.setAttribute("position", new THREE.BufferAttribute(rPos, 3));
-    scene.add(new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({ color: 0x475569 })));
+    if (showRuler) {
+      const rx = cx - Math.max(footW * 0.72, 1900);
+      const ry = cy;
+      const tick = Math.round(roofZ * 0.03);
+      const midZ = Math.round(roofZ * 0.5);
+      const rPos = new Float32Array([
+        rx, ry, 0, rx, ry, roofZ,
+        rx, ry, 0, rx + tick, ry, 0,
+        rx, ry, midZ, rx + tick, ry, midZ,
+        rx, ry, roofZ, rx + tick, ry, roofZ,
+      ]);
+      const rGeo = new THREE.BufferGeometry();
+      rGeo.setAttribute("position", new THREE.BufferAttribute(rPos, 3));
+      scene.add(new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({ color: 0x475569 })));
 
-    const lw = Math.round(cw * 1.15);
-    const lh = Math.round(lw * 0.3125);
-    const roofFt = Math.round(roofZ / 12);
-    const midFt = Math.round(midZ / 12);
-    const heightBadges = [
-      ["0 ft (Street)", 0],
-      [`${midFt} ft`, midZ],
-      [`${roofFt} ft (Roof)`, roofZ],
-    ];
-    for (const [txt, zz] of heightBadges) {
-      const sp = makeBadgeSprite(txt, lw, lh, "#1e293b", "rgba(241,245,249,0.92)");
-      sp.position.set(rx - lw * 0.55, ry, Math.max(lh * 0.6, zz));
-      scene.add(sp);
+      const lw = Math.round(cw * 1.15);
+      const lh = Math.round(lw * 0.3125);
+      const roofFt = Math.round(roofZ / 12);
+      const midFt = Math.round(midZ / 12);
+      const heightBadges = [
+        ["0 ft (Street)", 0],
+        [`${midFt} ft`, midZ],
+        [`${roofFt} ft (Roof)`, roofZ],
+      ];
+      for (const [txt, zz] of heightBadges) {
+        const sp = makeBadgeSprite(txt, lw, lh, "#1e293b", "rgba(241,245,249,0.92)");
+        sp.position.set(rx - lw * 0.55, ry, Math.max(lh * 0.6, zz));
+        scene.add(sp);
+      }
     }
 
     return { skyDome, groundMesh, padMesh, grid };

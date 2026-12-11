@@ -24,7 +24,6 @@
   let scene, camera, renderer, controls, videoEl, neighborsGroup;
   let linePerim, lineCore, lineCol79, linePent, groundGrid;
   let activeRunId = "D0";
-  let syncMode = "north"; // "north" (lock at G5 / North Wall) | "ep" (lock at G2 / East Penthouse)
   let curRelT = 0.0;
   let playing = false;
   let playRequested = false;
@@ -95,10 +94,8 @@
     const tMax = kf && kf.frames.length ? kf.frames[kf.frames.length - 1].t : 11.75;
     const tr = DATA.traces[runId] || {};
     const ev = tr.events || {};
-    const simAnchor = syncMode === "north"
-      ? (onsetTime(runId, "north_drop_in", 1.0) ?? (ev.G5 ?? 4.02))
-      : (onsetTime(runId, "east_pent_drop_in", 1.0) ?? (ev.G2 ?? 2.43));
-    const vidAnchor = syncMode === "north" ? VID_NW : VID_EP;
+    const simAnchor = onsetTime(runId, "east_pent_drop_in", 1.0) ?? (ev.G2 ?? 2.43);
+    const vidAnchor = VID_EP;
     const relMin = Math.max(-vidAnchor, -simAnchor - 0.5);
     const relMax = Math.max(tMax - simAnchor, VID_GONE + 1.5 - vidAnchor);
     return { tMax, simAnchor, vidAnchor, relMin, relMax, ev };
@@ -112,16 +109,10 @@
     host.innerHTML = `
       <div class="w12-vbar">
         <button type="button" class="step-btn" id="cmp-play-btn">&#9654; Play Synced</button>
-        <label class="w12-lbl">Sync Lock
-          <select id="cmp-sync-sel">
-            <option value="north" selected>North Wall Drop (&Delta;t=0)</option>
-            <option value="ep">East Penthouse Drop (&Delta;t=0)</option>
-          </select>
-        </label>
         <label class="w12-lbl">Sim Model
           <select id="cmp-run-sel"></select>
         </label>
-        <input type="range" id="cmp-slider" min="-4" max="8" step="0.02" value="0" style="flex:1;min-width:120px">
+        <input type="range" id="cmp-slider" min="-1.6" max="12.7" step="0.02" value="0" style="flex:1;min-width:120px">
         <span class="w12-readout" id="cmp-t-readout" style="min-width:92px">&Delta;t = +0.00 s</span>
         <select id="cmp-speed-sel" title="Playback speed">
           <option value="0.25">0.25&times;</option>
@@ -131,10 +122,10 @@
       </div>
       <div class="w12-cam-bar cmp-milestones">
         <span class="muted">Jump to:</span>
-        <button type="button" class="preset-btn" data-cmp-jump="ep">East Penthouse Drops</button>
-        <button type="button" class="preset-btn active" data-cmp-jump="north">North Wall Starts (&Delta;t = 0)</button>
-        <button type="button" class="preset-btn" data-cmp-jump="mid">+2.5 s Mid-Drop (Flat vs. Peel)</button>
-        <button type="button" class="preset-btn" data-cmp-jump="late">+4.5 s (Video Gone vs. West Still Up)</button>
+        <button type="button" class="preset-btn active" data-cmp-jump="ep">0.0 s &middot; East Penthouse Drops</button>
+        <button type="button" class="preset-btn" data-cmp-jump="peel">+2.5 s &middot; East Peels Early</button>
+        <button type="button" class="preset-btn" data-cmp-jump="north">+7.0 s &middot; Real North Wall Drops</button>
+        <button type="button" class="preset-btn" data-cmp-jump="mid">+9.5 s &middot; Mid-Collapse</button>
         <span class="w12-legend" style="margin-left:auto">
           <span><i style="background:#1d4ed8"></i>Perimeter</span>
           <span><i style="background:#0f766e"></i>Core</span>
@@ -193,9 +184,6 @@
     else if (sel.options.length) activeRunId = sel.options[0].value;
 
     sel.addEventListener("change", () => selectRun(sel.value, 0.0, false));
-    document.getElementById("cmp-sync-sel").addEventListener("change", (e) => {
-      setSyncMode(e.target.value);
-    });
     document.getElementById("cmp-play-btn").addEventListener("click", togglePlay);
     document.getElementById("cmp-speed-sel").addEventListener("change", (e) => {
       speed = parseFloat(e.target.value) || 1.0;
@@ -418,7 +406,8 @@
           ? "Clock-locked 1:1"
           : "Buffering (sim held)";
       }
-      vHud.innerHTML = `Video: <b>${tVid.toFixed(2)} s</b> &middot; Ref: <b>${(tVid - VID_NW >= 0 ? "+" : "") + (tVid - VID_NW).toFixed(2)} s</b> &middot; <span style="color:var(--muted)">${syncTag}</span><br>` +
+      const sign = curRelT >= 0 ? "+" : "";
+      vHud.innerHTML = `Video: <b>${tVid.toFixed(2)} s</b> &middot; &Delta;t: <b>${sign}${curRelT.toFixed(2)} s</b> &middot; <span style="color:var(--muted)">${syncTag}</span><br>` +
         `Stage: <b style="color:var(--ok)">${vStage}</b>`;
     }
 
@@ -553,15 +542,6 @@
     }
   }
 
-  function setSyncMode(mode, keepRelZero = true) {
-    syncMode = (mode === "ep") ? "ep" : "north";
-    const sel = document.getElementById("cmp-sync-sel");
-    if (sel) sel.value = syncMode;
-    pause();
-    if (keepRelZero) curRelT = 0.0;
-    renderSynced(true);
-  }
-
   function selectRun(runId, relT = 0.0, autoPlay = false) {
     if (!DATA.keyframes[runId]) return;
     activeRunId = runId;
@@ -577,19 +557,12 @@
     host.querySelectorAll("[data-cmp-jump]").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-cmp-jump") === which);
     });
-    if (which === "ep") {
-      setSyncMode("ep", true);
-    } else if (which === "north") {
-      setSyncMode("north", true);
-    } else if (which === "mid") {
-      setSyncMode("north", false);
-      curRelT = 2.5;
-      renderSynced(true);
-    } else if (which === "late") {
-      setSyncMode("north", false);
-      curRelT = 4.5;
-      renderSynced(true);
-    }
+    pause();
+    if (which === "ep") curRelT = 0.0;
+    else if (which === "peel") curRelT = 2.5;
+    else if (which === "north") curRelT = 7.0;
+    else if (which === "mid") curRelT = 9.5;
+    renderSynced(true);
   }
 
   function resize() {
@@ -628,6 +601,6 @@
   }
   selectRun(activeRunId, 0.0, false);
 
-  window.WTC7_CMP_VIEWER = { resize, pause, selectRun, setSyncMode };
+  window.WTC7_CMP_VIEWER = { resize, pause, selectRun };
 })();
 

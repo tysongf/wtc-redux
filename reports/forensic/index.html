@@ -161,7 +161,7 @@ td .step-btn{padding:2px 7px;font-size:11.5px}
   .sc-row{flex-direction:column;align-items:flex-start;gap:4px}
 }
 @media print{
-  .site-bar,.viewer-pane,.splitter,nav,.v3d,.card-actions{display:none!important}
+  .site-bar,.viewer-pane,.splitter,nav,.v3d,.card-actions,.chapter-nav,.hero-cta{display:none!important}
   body{overflow:visible!important;height:auto!important;font-size:11.5pt}
   .shell,.reading-pane{display:block!important;height:auto!important;overflow:visible!important}
   .wrap,.guide-wrap{display:block;padding:0;max-width:none}
@@ -225,26 +225,49 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc7p3-view,body.bldg-wtc2 #wtc1-vi
 .w12-legend{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px;color:var(--muted)}
 .w12-legend span{display:inline-flex;align-items:center;gap:4px}
 .w12-legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}
+.verdict-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 26px}
+@media (max-width:760px){.verdict-strip{grid-template-columns:1fr}}
+.verdict-tile{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.45}
+.verdict-tile.v-ok{border-left-color:var(--ok)}
+.verdict-tile.v-warn{border-left-color:var(--warn)}
+.verdict-tile.v-info{border-left-color:var(--accent)}
+.verdict-tile .vt-kicker{font:700 11px/1.3 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
+.verdict-tile b{display:block;font-family:system-ui,-apple-system,sans-serif;font-size:14.5px;margin-bottom:4px;color:var(--fg)}
+.story-act{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.story-act h2{margin:0;padding:0;border:0;font-size:18px;font-family:system-ui,-apple-system,sans-serif}
+.story-act span{font:600 12px/1.3 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.story-list{display:flex;flex-direction:column;gap:14px;margin:12px 0 24px}
+.story-item{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+@media (max-width:620px){.story-item{grid-template-columns:1fr;gap:10px}}
+.story-num{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 15px/1 system-ui,sans-serif;background:var(--th);color:var(--accent);border:1px solid var(--line)}
+.story-body h3{margin:6px 0 6px;font-size:19px;line-height:1.3}
+.story-body p{margin:4px 0 12px;font-size:15px;line-height:1.55}
+.chapter-nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px 18px;margin-top:26px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.cn-next{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-left:auto;text-align:right;max-width:520px}
+@media (max-width:680px){.cn-next{align-items:flex-start;text-align:left;margin-left:0;max-width:none}}
+.cn-kicker{font:700 11px/1.3 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.cn-teaser{font-size:14px;line-height:1.45;color:var(--fg)}
 </style></head><body class="tab-guide layout-split bldg-home">
 <header class="site-bar">
   <a class="brand" href="#bldg=home" data-goto-bldg="home" style="text-decoration:none;color:inherit"><b id="brand-title">WTC Revisited</b><span id="brand-sub">wtcredux.com &middot; Independent Physics Audit &amp; 3D Models</span></a>
   <div class="bar-center">
-    <div class="seg" id="bldg-seg" role="tablist" aria-label="Building study">
+    <div class="seg" id="bldg-seg" role="tablist" aria-label="Investigation chapters">
       <button type="button" role="tab" data-bldg="home" aria-selected="true" class="active">Overview</button>
-      <button type="button" role="tab" data-bldg="wtc7p3" aria-selected="false">WTC 7: Collapse</button>
-      <button type="button" role="tab" data-bldg="wtc7cmp" aria-selected="false">Video vs. Sim</button>
-      <button type="button" role="tab" data-bldg="wtc7" aria-selected="false">WTC 7: Floor 13</button>
-      <button type="button" role="tab" data-bldg="wtc1" aria-selected="false">WTC 1</button>
-      <button type="button" role="tab" data-bldg="wtc2" aria-selected="false">WTC 2</button>
+      <button type="button" role="tab" data-bldg="wtc1" aria-selected="false">1 &middot; WTC 1</button>
+      <button type="button" role="tab" data-bldg="wtc2" aria-selected="false">2 &middot; WTC 2</button>
+      <button type="button" role="tab" data-bldg="wtc7" aria-selected="false">3 &middot; WTC 7 Trigger</button>
+      <button type="button" role="tab" data-bldg="wtc7p3" aria-selected="false">4 &middot; WTC 7 Collapse</button>
+      <button type="button" role="tab" data-bldg="wtc7cmp" aria-selected="false">5 &middot; Video vs. Sim</button>
     </div>
     <div class="seg" id="wtc7-tab-seg" role="tablist" aria-label="Content section">
-      <button type="button" role="tab" data-tab="guide" aria-selected="true">Plain-English Guide</button>
-      <button type="button" role="tab" data-tab="report" aria-selected="false">Technical Report</button>
+      <button type="button" role="tab" data-tab="guide" aria-selected="true">Plain-English</button>
+      <button type="button" role="tab" data-tab="report" aria-selected="false">Tech Report</button>
     </div>
     <div class="seg" id="layout-seg" role="group" aria-label="Page layout">
-      <button type="button" data-layout="split" aria-pressed="true">Split with 3D</button>
-      <button type="button" data-layout="reading" aria-pressed="false">Reading Only</button>
-      <button type="button" data-layout="3d" aria-pressed="false">3D Fullscreen</button>
+      <button type="button" data-layout="split" aria-pressed="true">Split 3D</button>
+      <button type="button" data-layout="reading" aria-pressed="false">Read</button>
+      <button type="button" data-layout="3d" aria-pressed="false">3D Full</button>
     </div>
   </div>
   <div class="bar-actions">
@@ -255,58 +278,105 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc7p3-view,body.bldg-wtc2 #wtc1-vi
   <div class="reading-pane" id="reading-pane">
     <article id="home-view" class="home-wrap">
       <div class="guide-hero">
-        <div class="eyebrow">WTC Revisited (wtcredux.com) &middot; Independent Engineering Check &middot; World Trade Center 1, 2 &amp; 7</div>
-        <h1>How Did the World Trade Center Buildings Fall? An Independent Physics Check.</h1>
-        <p class="lead">We rebuilt all three skyscrapers straight from structural steel blueprints and public engineering reports, then tested every step using open-source 3D physics software &mdash; with pass/fail rules locked in advance before pressing Run.</p>
+        <div class="eyebrow">WTC Revisited (wtcredux.com) &middot; Independent 5-Chapter Engineering Audit &middot; WTC 1, 2 &amp; 7</div>
+        <h1>Three Skyscrapers Fell on 9/11. Here Is What 3D Physics Confirms &mdash; and What Remains Open.</h1>
+        <p class="lead">Three skyscrapers collapsed on 9/11. We rebuilt all three from structural blueprints in open-source 3D physics&mdash;locking every pass/fail rule in advance before pressing Run. Read the five chapters in sequence, or jump straight to any question.</p>
+        <div class="hero-cta">
+          <button type="button" class="step-btn" data-goto-bldg="wtc1">Start the Story: Ch. 1 (WTC 1) &rarr;</button>
+          <button type="button" class="step-btn secondary" data-goto-bldg="wtc7cmp">&#9654; Jump to Ch. 5: WTC 7 Video vs. Sim</button>
+        </div>
       </div>
 
-      <div class="bldg-grid">
-        <section class="bldg-card">
-          <div>
-            <div class="card-top"><span class="qnum">WTC 7 &middot; Whole Building</span><div class="chips"><span class="chip ok">50 / 50 Collapsed</span> <span class="chip warn">2 Timing Checks &sect;8 Flagged</span></div></div>
-            <h2>Does losing Column 79 bring down all 47 storeys?</h2>
-            <p><b>Yes, structurally:</b> Once support column 79 fails on even <b>1 floor</b>, the east floors tear away, the East Penthouse drops first, and gravity pulls the entire 47-storey building down&mdash;with the north wall accelerating near free-fall (<code>~0.94 g</code>). All <b>50 tests</b> collapsed completely, though two fine-mesh timing checks shifted by <code>0.06&ndash;0.10 s</code> and are flagged openly.</p>
-          </div>
-          <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
-            <button type="button" class="step-btn" data-p3-play="D0">&#9654; Watch Collapse in 3D</button>
-            <button type="button" class="step-btn secondary" data-goto-bldg="wtc7p3">Read WTC 7 Collapse &rarr;</button>
-            <button type="button" class="step-btn secondary" data-goto-bldg="wtc7cmp">Video vs. Sim &rarr;</button>
+      <div class="verdict-strip" aria-label="Summary of investigation verdicts">
+        <div class="verdict-tile v-ok">
+          <div class="vt-kicker">Twin Towers (Ch. 1&ndash;2)</div>
+          <b>Physics Confirmed</b>
+          Survive impact (&lt; 1 in. sag), fail from fire + gravity; 30 fps video smooths millisecond impact jolts.
+        </div>
+        <div class="verdict-tile v-warn">
+          <div class="vt-kicker">WTC 7 Trigger (Ch. 3)</div>
+          <b>Still Open / Unproven</b>
+          Bolts snap at 297 &deg;F, yet blueprint side plates stop lateral walk-off (0/41 at 600 &deg;C; held at 1,000 &deg;C on NIST steel).
+        </div>
+        <div class="verdict-tile v-info">
+          <div class="vt-kicker">WTC 7 Collapse &amp; Video (Ch. 4&ndash;5)</div>
+          <b>Collapse Confirmed &middot; Visual Gap</b>
+          Losing Column 79 brings down all 47 storeys (50/50, ~0.94 g), but the unheated sim peels sideways unlike the level video.
+        </div>
+      </div>
+
+      <div class="story-act">
+        <h2>Act I &middot; The Twin Towers</h2>
+        <span>Establishing the Physics Baseline</span>
+      </div>
+      <div class="story-list">
+        <section class="story-item">
+          <div class="story-num">1</div>
+          <div class="story-body">
+            <div class="card-top"><span class="qnum">Chapter 1 &middot; WTC 1 (North Tower)</span><div class="chips"><span class="chip ok">Crash: Survives</span> <span class="chip ok">Fire + Gravity: Total Collapse</span></div></div>
+            <h3>Plane crash, ~89-minute fire &amp; 110-storey crush</h3>
+            <p>The Boeing 767 cuts <b>33 outer columns</b> and <b>1 core column</b>, yet the tower stands stably with under <b>1 inch</b> of sag. Once stripped fireproofing lets fires bow the south wall (~<b>89 min</b> vs. 102 min actual), the falling 12-storey top crushes all 110 floors&mdash;while 30 fps video smooths out millisecond <b>-8 g</b> impact spikes.</p>
+            <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
+              <button type="button" class="step-btn" data-w12-play="W1_nist">&#9654; Watch WTC 1 in 3D</button>
+              <button type="button" class="step-btn secondary" data-goto-bldg="wtc1">Read Chapter 1 &rarr;</button>
+            </div>
           </div>
         </section>
 
-        <section class="bldg-card">
-          <div>
-            <div class="card-top"><span class="qnum">WTC 7 &middot; How It Started</span><div class="chips"><span class="chip warn">Open / Unproven</span></div></div>
-            <h2>Did fire push Floor 13&rsquo;s girder off its seat?</h2>
-            <p><b>Still an open question:</b> Office-fire heat easily snaps the steel bolts holding the girder at <b>297 &deg;F</b> (147 &deg;C) simply through thermal expansion. However, blueprints show thick steel side plates on Column 79 that NIST left out, and in <b>0 of 41</b> uniform-heating tests at 1,112 &deg;F (600 &deg;C) did the girder walk off its seat. Pushing the baseline all the way to <b>1,832 &deg;F (1,000 &deg;C)</b> in a follow-up stress test still fails to walk it off on NIST steel (stopped at <b>4.04 in.</b> by the side plate), while faster-softening Eurocode 3 steel rolls <b>87&deg;</b> onto its side at <b>1,517 &deg;F (825 &deg;C)</b> and pulls backward off the front of the seat at <b>1,618 &deg;F (881 &deg;C)</b>.</p>
+        <section class="story-item">
+          <div class="story-num">2</div>
+          <div class="story-body">
+            <div class="card-top"><span class="qnum">Chapter 2 &middot; WTC 2 (South Tower)</span><div class="chips"><span class="chip ok">Crash: Survives</span> <span class="chip ok">45&deg; Tilt Still Crushes</span></div></div>
+            <h3>Why WTC 2 fell faster and didn&rsquo;t topple off the side</h3>
+            <p>Hitting lower down (Floors 78&ndash;83) doubles the weight above impact and knocks fireproofing off 14 core columns, starting fire collapse in ~<b>39 min</b> (vs. 56 min actual). Even as the 29-storey upper block tilts up to <b>45&deg; east</b> and sheds ~10% of its mass outside, gravity tears straight through every lower floor.</p>
+            <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
+              <button type="button" class="step-btn" data-w12-play="W2_nist">&#9654; Watch WTC 2 in 3D</button>
+              <button type="button" class="step-btn secondary" data-goto-bldg="wtc2">Read Chapter 2 &rarr;</button>
+            </div>
           </div>
-          <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
-            <button type="button" class="step-btn" data-goto-bldg="wtc7" data-viewer="a=check_rate_half">&#9654; Inspect Floor 13 in 3D</button>
-            <button type="button" class="step-btn secondary" data-goto-bldg="wtc7">Read Floor 13 Audit &rarr;</button>
+        </section>
+      </div>
+
+      <div class="story-act">
+        <h2>Act II &middot; Building 7</h2>
+        <span>The Three-Act Mystery</span>
+      </div>
+      <div class="story-list">
+        <section class="story-item">
+          <div class="story-num">3</div>
+          <div class="story-body">
+            <div class="card-top"><span class="qnum">Chapter 3 &middot; WTC 7 Trigger (Floor 13)</span><div class="chips"><span class="chip warn">Open / Unproven</span></div></div>
+            <h3>Did fire push Floor 13&rsquo;s girder off its seat?</h3>
+            <p>Thermal expansion easily snaps Column 79&rsquo;s steel bolts at <b>297 &deg;F</b> (147 &deg;C), yet shop drawings show thick steel side plates on Column 79 that NIST left out. In <b>0 of 41</b> tests at 600 &deg;C&mdash;and even pushed to <b>1,832 &deg;F (1,000 &deg;C)</b> on NIST steel&mdash;does the girder walk off sideways (stopped at <b>4.04 in.</b>), while faster-softening Eurocode 3 steel rolls <b>87&deg;</b> at <b>825 &deg;C</b> and pulls back off at <b>881 &deg;C</b>.</p>
+            <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
+              <button type="button" class="step-btn" data-goto-bldg="wtc7" data-viewer="a=check_rate_half">&#9654; Inspect Floor 13 in 3D</button>
+              <button type="button" class="step-btn secondary" data-goto-bldg="wtc7">Read Chapter 3 &rarr;</button>
+            </div>
           </div>
         </section>
 
-        <section class="bldg-card">
-          <div>
-            <div class="card-top"><span class="qnum">WTC 1 &middot; North Tower</span><div class="chips"><span class="chip ok">Crash: Survives</span> <span class="chip ok">Fire + Gravity: Total Collapse</span></div></div>
-            <h2>Plane crash, ~89-minute fire &amp; 110-storey crush</h2>
-            <p>The Boeing 767 cuts <b>33 outer columns</b> and <b>1 core column</b>, yet the tower stands stably with under <b>1 inch</b> of sag. Once stripped fireproofing lets fires bow the south wall (~<b>89 min</b> vs. 102 min actual), the falling 12-storey top crushes all 110 floors&mdash;while video at 30 frames/sec smooths out the impact &ldquo;jolt.&rdquo;</p>
-          </div>
-          <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
-            <button type="button" class="step-btn" data-w12-play="W1_nist">&#9654; Watch WTC 1 in 3D</button>
-            <button type="button" class="step-btn secondary" data-goto-bldg="wtc1">Read WTC 1 Audit &rarr;</button>
+        <section class="story-item">
+          <div class="story-num">4</div>
+          <div class="story-body">
+            <div class="card-top"><span class="qnum">Chapter 4 &middot; WTC 7 Collapse (47 Storeys)</span><div class="chips"><span class="chip ok">50 / 50 Collapsed</span> <span class="chip warn">2 Timing Checks &sect;8 Flagged</span></div></div>
+            <h3>If Column 79 fails, does all of WTC 7 collapse?</h3>
+            <p><b>Yes, structurally:</b> Assuming Column 79 fails on even <b>1 floor</b>, neighboring east connections tear away, the East Penthouse drops first, and gravity pulls all 47 storeys down&mdash;with the north wall accelerating near free-fall (<code>~0.94 g</code>). All <b>50 tests</b> collapsed completely, with two fine-mesh timing shifts (<code>63&ndash;101 ms</code>) disclosed openly.</p>
+            <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
+              <button type="button" class="step-btn" data-p3-play="D0">&#9654; Watch Collapse in 3D</button>
+              <button type="button" class="step-btn secondary" data-goto-bldg="wtc7p3">Read Chapter 4 &rarr;</button>
+            </div>
           </div>
         </section>
 
-        <section class="bldg-card">
-          <div>
-            <div class="card-top"><span class="qnum">WTC 2 &middot; South Tower</span><div class="chips"><span class="chip ok">Crash: Survives</span> <span class="chip ok">45&deg; Tilt Still Crushes</span></div></div>
-            <h2>Why did WTC 2 fall faster and tilt sideways?</h2>
-            <p>Hitting lower down (Floors 78&ndash;83) where columns carry heavier weight and knocking fireproofing off 14 core columns lets fire start collapse in ~<b>39 min</b> (vs. 56 min actual). Even as the 29-storey upper block tilts up to <b>45&deg; east</b> and sheds ~10% of its mass outside, gravity tears through every lower floor to the ground.</p>
-          </div>
-          <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
-            <button type="button" class="step-btn" data-w12-play="W2_nist">&#9654; Watch WTC 2 in 3D</button>
-            <button type="button" class="step-btn secondary" data-goto-bldg="wtc2">Read WTC 2 Audit &rarr;</button>
+        <section class="story-item">
+          <div class="story-num">5</div>
+          <div class="story-body">
+            <div class="card-top"><span class="qnum">Chapter 5 &middot; WTC 7 Video vs. Simulation</span><div class="chips"><span class="chip warn">Major Visual Divergence</span></div></div>
+            <h3>Straight-down video drop vs. sideways peel in our cool-steel model</h3>
+            <p>Put side by side from a calibrated CBS2 camera angle, the real North Wall waits <b>~7.0 s</b> after the East Penthouse falls and then drops almost level across all 329 ft (<code>&lt; 0.2 s</code> lag), whereas our ambient <code>20 &deg;C</code> model peels east-to-west over <code>~5.4 s</code>&mdash;an honest diagnostic of unheated core bracing.</p>
+            <div class="card-actions" style="border-top:0;margin-top:4px;padding-top:4px">
+              <button type="button" class="step-btn" data-goto-bldg="wtc7cmp">&#9654; Open Video vs. Sim</button>
+            </div>
           </div>
         </section>
       </div>
@@ -338,17 +408,24 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc7p3-view,body.bldg-wtc2 #wtc1-vi
     <div id="wtc7-reading">
     <article id="guide-view" class="guide-wrap">
       <div class="guide-hero">
-  <div class="eyebrow">Plain-English Engineering Audit &middot; Phase 1 of 3</div>
+  <div class="eyebrow">Chapter 3 of 5 &middot; Act II: Building 7 &middot; The Floor 13 Trigger (Phase 1)</div>
   <h1>Did Fire Push WTC 7's Floor 13 Girder Off Its Seat?</h1>
   <p class="lead">An independent, open-source finite-element audit of NIST's collapse-initiation model
     (NCSTAR 1-9 &sect;8.8), rebuilt from published reports and FOIA-released steel shop drawings with
     pre-registered pass/fail criteria. Click any <b>&#x25B6;</b> button below to inspect the exact 3D shell
     simulation alongside each disputed claim.</p>
+  <div class="stat-strip">
+    <div class="stat-tile"><div class="stat-val">297 &deg;F</div><div class="stat-lbl">Col 79 seat bolts snap from expansion (147 &deg;C)</div></div>
+    <div class="stat-tile"><div class="stat-val">0 / 41</div><div class="stat-lbl">600 &deg;C uniform tests that walked off</div></div>
+    <div class="stat-tile"><div class="stat-val">4.04 in.</div><div class="stat-lbl">Stopped at side plate through 1,000 &deg;C (NIST steel)</div></div>
+    <div class="stat-tile"><div class="stat-val">825 / 881 &deg;C</div><div class="stat-lbl">Eurocode 3 steel rolls 87&deg; &amp; pulls back off</div></div>
+  </div>
   <div class="scorecard" aria-label="Audit questions overview">
     <a href="#card-1" class="sc-row"><span><b>1.</b> Why one girder at Column 79 matters</span><span class="chip ok">Col 79 Buckling Confirmed</span></a>
     <a href="#card-2" class="sc-row"><span><b>2.</b> Early bolt failures &amp; NIST table bugs</span><span class="chip info">Bolts Match · 2 Typos Rebuilt</span></a>
     <a href="#card-3" class="sc-row"><span><b>3.</b> Missing side plates &amp; the 4.17&deg; vs. 14.6&deg; angle</span><span class="chip warn">Shop Drawings Differ</span></a>
     <a href="#card-4" class="sc-row"><span><b>4.</b> How angle, friction &amp; side plates impact walk-off</span><span class="chip info">Plates Set Whether · Angle Sets When</span></a>
+    <a href="#card-4b" class="sc-row"><span><b>4b.</b> What if we keep heating to 1,000 &deg;C (1,832 &deg;F)?</span><span class="chip warn">NIST Held · EC3 Pulls Back</span></a>
     <a href="#card-5" class="sc-row"><span><b>5.</b> Why didn't our floor beams buckle like NIST's?</span><span class="chip warn">Open Mechanism Puzzle</span></a>
     <a href="#card-6" class="sc-row"><span><b>6.</b> What this proves &mdash; and what it does NOT prove</span><span class="chip warn">Phase 1: CONDITIONAL</span></a>
   </div>
@@ -802,10 +879,19 @@ body.bldg-wtc2 #wtc7-reading,body.bldg-wtc2 #wtc7p3-view,body.bldg-wtc2 #wtc1-vi
     <a href="#summary" class="goto-rep" data-goto-report="#summary">Read Full Technical Report &rarr;</a>
   </div>
 </section>
-      <p class="small" style="margin-top:32px">Built 2026-11-25T19:24Z from repository data (<code>scripts/build_report.py</code>).</p>
+      <nav class="chapter-nav" aria-label="Chapter navigation">
+        <button type="button" class="step-btn secondary" data-goto-bldg="wtc2">&larr; Ch. 2 &middot; WTC 2</button>
+        <div class="cn-next">
+          <div class="cn-kicker">Up Next &middot; Chapter 4 of 5</div>
+          <div class="cn-teaser">How Column 79 failed remains open &mdash; but if it DID fail, could losing one interior column really collapse all 47 storeys?</div>
+          <button type="button" class="step-btn" data-goto-bldg="wtc7p3">Next: Ch. 4 &middot; WTC 7 Collapse &rarr;</button>
+        </div>
+      </nav>
+      <p class="small" style="margin-top:24px">Built 2026-11-25T19:24Z from repository data (<code>scripts/build_report.py</code>).</p>
     </article>
     <div id="report-view" class="wrap"><nav><b>Contents</b><a class="l1" href="#summary">1. Summary</a><a class="l1" href="#question">2. Question and NIST&#x27;s account</a><a class="l1" href="#evidence">3. Evidence base</a><a class="l2" href="#ev-sources">Documents</a><a class="l2" href="#ev-drawings">Drawings</a><a class="l2" href="#ev-secondary">Secondary sources</a><a class="l1" href="#methods">4. Methods</a><a class="l2" href="#m-prereg">Pre-registration</a><a class="l2" href="#m-models">Models</a><a class="l2" href="#m-verify">Verification</a><a class="l1" href="#screening">5. Screening results</a><a class="l1" href="#detailed">6. Detailed results</a><a class="l1" href="#diff">7. Differences from NIST</a><a class="l1" href="#checks">8. Checks</a><a class="l1" href="#limits">9. Limitations</a><a class="l1" href="#next">10. Next steps</a><a class="l1" href="#app">Appendix A. Inputs</a><a class="l1" href="#files">Appendix B. Files</a></nav><main>
 <h1>WTC 7 floor 13 girder at column 79: Phase 1 forensic report</h1>
+<p style="margin:6px 0 12px"><button type="button" class="step-btn secondary" data-goto-guide="1">&larr; Back to Chapter 3 Plain-English Guide</button></p>
 <p class="meta">Interim report, built 2026-11-25T19:24Z from the repository state. Study brief dated 2026-10-21.
 Every number on this page is read from the run outputs, assumption table and checksum files at build time
 (<code>scripts/build_report.py</code>).</p>
@@ -890,7 +976,7 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
 
     <article id="wtc1-view" class="guide-wrap">
       <div class="guide-hero">
-        <div class="eyebrow">WTC 1 (North Tower) &middot; Impact, Fire &amp; 110-Storey Collapse</div>
+        <div class="eyebrow">Chapter 1 of 5 &middot; Act I: Twin Towers &middot; WTC 1 (North Tower)</div>
         <h1>Did Plane Impact + Fire Knock Down WTC 1 &mdash; and Why Was There No &ldquo;Jolt&rdquo; on Video?</h1>
         <p class="lead">We simulated the Boeing 767-200ER tearing into Floors 92&ndash;98, stripped vs. intact fireproofing under spreading office fires, and the full 110-storey downward collapse in 3D.</p>
         <div class="stat-strip">
@@ -968,11 +1054,19 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
           <div class="tw"><table><thead><tr><th>Run ID</th><th>Outcome</th><th>Drop (ft)</th><th>E1 / E2 / E6 (s)</th><th>a<sub>30,min</sub> (g)</th><th>a<sub>100ft</sub> (g)</th><th>N<sub>up</sub>/N<sub>dn</sub></th><th>Max Tilt (E/S)</th><th>Shed</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc1-matrix-tbody"></tbody></table></div>
         </details>
       </section>
+      <nav class="chapter-nav" aria-label="Chapter navigation">
+        <button type="button" class="step-btn secondary" data-goto-bldg="home">&larr; Overview</button>
+        <div class="cn-next">
+          <div class="cn-kicker">Up Next &middot; Chapter 2 of 5</div>
+          <div class="cn-teaser">WTC 2 was struck second &mdash; yet collapsed in nearly half the time and tilted 45&deg; sideways. Why didn&rsquo;t it topple over?</div>
+          <button type="button" class="step-btn" data-goto-bldg="wtc2">Next: Ch. 2 &middot; WTC 2 &rarr;</button>
+        </div>
+      </nav>
     </article>
 
     <article id="wtc2-view" class="guide-wrap">
       <div class="guide-hero">
-        <div class="eyebrow">WTC 2 (South Tower) &middot; Impact, Fire &amp; Tilting Collapse</div>
+        <div class="eyebrow">Chapter 2 of 5 &middot; Act I: Twin Towers &middot; WTC 2 (South Tower)</div>
         <h1>Why Did WTC 2 Fall Twice as Fast &mdash; and Why Didn&rsquo;t the Top Block Topple Over Sideways?</h1>
         <p class="lead">We simulated the angled Boeing 767 crash into Floors 78&ndash;83, rapid fire heating, and the dramatic ~45&deg; eastward tilt of the 29-storey upper block.</p>
         <div class="stat-strip">
@@ -1050,11 +1144,19 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
           <div class="tw"><table><thead><tr><th>Run ID</th><th>Outcome</th><th>Drop (ft)</th><th>E1 / E2 / E6 (s)</th><th>a<sub>30,min</sub> (g)</th><th>a<sub>100ft</sub> (g)</th><th>N<sub>up</sub>/N<sub>dn</sub></th><th>Max Tilt (E/S)</th><th>Shed</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc2-matrix-tbody"></tbody></table></div>
         </details>
       </section>
+      <nav class="chapter-nav" aria-label="Chapter navigation">
+        <button type="button" class="step-btn secondary" data-goto-bldg="wtc1">&larr; Ch. 1 &middot; WTC 1</button>
+        <div class="cn-next">
+          <div class="cn-kicker">Up Next &middot; Chapter 3 of 5 (Act II: Building 7)</div>
+          <div class="cn-teaser">Both Twin Towers were struck by jets. Seven hours later, 47-storey WTC 7 fell without being hit by a plane &mdash; did fire really push Floor 13&rsquo;s girder off its seat?</div>
+          <button type="button" class="step-btn" data-goto-bldg="wtc7">Next: Ch. 3 &middot; WTC 7 Trigger &rarr;</button>
+        </div>
+      </nav>
     </article>
 
     <article id="wtc7p3-view" class="guide-wrap">
       <div class="guide-hero">
-        <div class="eyebrow">WTC 7 Phase 3 (Conditional) &middot; Whole-Building 47-Storey Collapse</div>
+        <div class="eyebrow">Chapter 4 of 5 &middot; Act II: Building 7 &middot; Whole-Building Collapse (Phase 3)</div>
         <h1>If Column 79 Fails, Does All of WTC 7 Collapse &mdash; and at Near Free-Fall?</h1>
         <p class="lead">Taking Column 79 failure as a starting point (without assuming what caused it), we tested all 47 storeys and penthouses in 3D across 50 scenarios to see whether the steel frame catches itself or collapses completely.</p>
         <div class="stat-strip">
@@ -1180,11 +1282,19 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
           <div class="tw"><table><thead><tr><th>Run ID</th><th>Group</th><th>Outcome</th><th>G1 (s)</th><th>G2 (s)</th><th>G3 (s, col)</th><th>G4 (s)</th><th>G5 (s)</th><th>E-tilt (in.)</th><th>Err</th><th>3D</th></tr></thead><tbody id="wtc7p3-matrix-tbody"></tbody></table></div>
         </details>
       </section>
+      <nav class="chapter-nav" aria-label="Chapter navigation">
+        <button type="button" class="step-btn secondary" data-goto-bldg="wtc7">&larr; Ch. 3 &middot; WTC 7 Trigger</button>
+        <div class="cn-next">
+          <div class="cn-kicker">Up Next &middot; Chapter 5 of 5</div>
+          <div class="cn-teaser">All 50 simulations collapsed completely at near free-fall &mdash; but does that 3D collapse actually look like the 9/11 footage?</div>
+          <button type="button" class="step-btn" data-goto-bldg="wtc7cmp">Next: Ch. 5 &middot; Video vs. Sim &rarr;</button>
+        </div>
+      </nav>
     </article>
 
     <article id="wtc7cmp-view" class="cmp-wrap">
       <div class="guide-hero">
-        <div class="eyebrow">WTC 7 &middot; Real Video vs. Simulation Comparison &middot; Synchronized North Face</div>
+        <div class="eyebrow">Chapter 5 of 5 &middot; Act II: Building 7 &middot; Real Video vs. 3D Simulation</div>
         <h1>Straight-Down Drop vs. Sideways Peel: Placing the 9/11 Video Next to Our Simulation</h1>
         <p class="lead">Although all <b>50 / 50</b> Phase 3 runs collapse completely at near free-fall (<code>~0.94 g</code>), the <b>way</b> the North Face drops in our cool-steel simulation looks strikingly different from the actual 9/11 footage. Press <b>Play Synced</b> or jump between timestamps below to compare both side by side.</p>
       </div>
@@ -1230,6 +1340,25 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
           <li><b>Single physical sync anchor (East Penthouse 1-ft onset):</b> <b>&Delta;t = 0.0 s</b> locks both timelines to the first visible structural failure&mdash;when the East Penthouse begins dropping into the roof (<code>1.60 s</code> in video &harr; <code>1.21 s</code> at <code>1.0 ft</code> drop in <code>D0</code>). From there, both clocks run strictly 1:1 so you can watch the simulated east edge peel away early while the real North Wall holds level until <code>+7.0 s</code>, when the real North Wall and the rest of the simulated building drop together.</li>
         </ul>
       </section>
+
+      <section class="audit-card" id="cmp-card-synthesis">
+        <div class="card-top"><span class="qnum">Final Synthesis &middot; Where the Audit Stands</span><div class="chips"><span class="chip ok">Twin Towers &amp; WTC 7 Structural Collapse Confirmed</span> <span class="chip warn">WTC 7 Trigger &amp; Level Symmetry Open</span></div></div>
+        <h2>Where the Whole Five-Chapter Investigation Stands</h2>
+        <ul class="tight">
+          <li><b>Confirmed &mdash; Twin Towers (Chapters 1 &amp; 2):</b> Both WTC 1 and WTC 2 survive initial jet impact with under <code>1 in.</code> of sag, reach collapse initiation once stripped fireproofing lets fires weaken exposed trusses and core columns (<code>~89 min</code> and <code>~39 min</code>), crush all 110 storeys under gravity even through WTC 2&rsquo;s <code>45&deg;</code> east tilt, and smoothly hide brief multi-g impact jolts when sampled at <code>30 fps</code>.</li>
+          <li><b>Confirmed &mdash; WTC 7 Global Collapse Given Column 79 Failure (Chapter 4):</b> Across <code>50 / 50</code> 3D scenarios&mdash;down to cutting Column 79 on just <code>1 floor</code>&mdash;the east interior tears away, the East Penthouse drops first, and the north wall accelerates near free-fall (<code>~0.94 g</code>).</li>
+          <li><b>Still Open &mdash; WTC 7 Initiation &amp; Straight-Down Kinematics (Chapters 3 &amp; 5):</b> Under uniform <code>600 &deg;C</code> heating (and even <code>1,000 &deg;C</code> on NIST steel), Column 79&rsquo;s blueprint side cover plates prevent lateral girder walk-off (<code>0/41</code> runs; Eurocode 3 steel rolls <code>87&deg;</code> and pulls axially backward at <code>825&ndash;881 &deg;C</code>). Meanwhile, our unheated Phase 3 model peels east-to-west over <code>~5.4 s</code> rather than pausing <code>~7.0 s</code> and dropping within <code>&lt; 0.2 s</code> of level as seen on CBS2 video.</li>
+        </ul>
+      </section>
+
+      <nav class="chapter-nav" aria-label="Chapter navigation">
+        <button type="button" class="step-btn secondary" data-goto-bldg="wtc7p3">&larr; Ch. 4 &middot; WTC 7 Collapse</button>
+        <div class="cn-next">
+          <div class="cn-kicker">End of Tour</div>
+          <div class="cn-teaser">Review the full verdict summary, guardrails, and plain-English glossary back at the start.</div>
+          <button type="button" class="step-btn" data-goto-bldg="home">Back to Overview &rarr;</button>
+        </div>
+      </nav>
     </article>
   </div>
   <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize reading pane and 3D viewer" tabindex="0"></div>
@@ -1434,11 +1563,11 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
   var brandSub = document.getElementById('brand-sub');
   var BLDG_META = {
     home: { title: 'WTC Revisited', sub: 'wtcredux.com · Independent Physics Audit & 3D Models', page: 'WTC Revisited (wtcredux.com) — Independent WTC Physics Audit & 3D Models' },
-    wtc7: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 7 Floor 13 Fire Audit & 3D Shell Model', page: 'WTC 7 Floor 13 Fire Audit — WTC Revisited (wtcredux.com)' },
-    wtc7p3: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 7 Collapse (47 Storeys, 50 Runs) & 3D Model', page: 'WTC 7 Whole-Building Collapse — WTC Revisited (wtcredux.com)' },
-    wtc7cmp: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 7 Real 9/11 Video vs. Phase 3 Simulation (Synced)', page: 'WTC 7 Video vs. Simulation — WTC Revisited (wtcredux.com)' },
-    wtc1: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 1 Impact, Fire, Collapse & 3D Model', page: 'WTC 1 (North Tower) Audit — WTC Revisited (wtcredux.com)' },
-    wtc2: { title: 'WTC Revisited', sub: 'wtcredux.com · WTC 2 Impact, Fire, 45° Tilt & 3D Model', page: 'WTC 2 (South Tower) Audit — WTC Revisited (wtcredux.com)' }
+    wtc1: { title: 'WTC Revisited', sub: 'wtcredux.com · Ch. 1: WTC 1 Impact, Fire, Collapse & 3D Model', page: 'Ch. 1: WTC 1 (North Tower) — WTC Revisited (wtcredux.com)' },
+    wtc2: { title: 'WTC Revisited', sub: 'wtcredux.com · Ch. 2: WTC 2 Impact, Fire, 45° Tilt & 3D Model', page: 'Ch. 2: WTC 2 (South Tower) — WTC Revisited (wtcredux.com)' },
+    wtc7: { title: 'WTC Revisited', sub: 'wtcredux.com · Ch. 3: WTC 7 Floor 13 Fire Audit & 3D Shell Model', page: 'Ch. 3: WTC 7 Floor 13 Trigger — WTC Revisited (wtcredux.com)' },
+    wtc7p3: { title: 'WTC Revisited', sub: 'wtcredux.com · Ch. 4: WTC 7 Collapse (47 Storeys, 50 Runs) & 3D Model', page: 'Ch. 4: WTC 7 Collapse — WTC Revisited (wtcredux.com)' },
+    wtc7cmp: { title: 'WTC Revisited', sub: 'wtcredux.com · Ch. 5: WTC 7 Real 9/11 Video vs. Simulation (Synced)', page: 'Ch. 5: WTC 7 Video vs. Sim — WTC Revisited (wtcredux.com)' }
   };
 
   function setTheme(t){
@@ -1683,6 +1812,12 @@ effects is the half-against-quarter-rate agreement.</p><figure id="fig12"><a hre
     if (layEl) {
       e.preventDefault();
       setLayout(layEl.getAttribute('data-set-layout'));
+      return;
+    }
+    var guideEl = e.target.closest('[data-goto-guide]');
+    if (guideEl) {
+      e.preventDefault();
+      setTab('guide');
       return;
     }
     var repEl = e.target.closest('[data-goto-report]');

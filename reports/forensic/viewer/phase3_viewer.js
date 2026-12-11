@@ -47,6 +47,7 @@
       </div>
       <div id="p3-canvas-wrap" style="position:relative;width:100%;height:420px;background:#cfe2f5;border-bottom:1px solid var(--line)">
         <div id="p3-hud" style="position:absolute;top:10px;left:12px;z-index:4;pointer-events:none;font:12px/1.45 ui-monospace,monospace;color:#e5e7eb;background:rgba(15,19,24,.78);padding:7px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.12)"></div>
+        <button type="button" class="cam-reset-btn" id="p3-cam-reset" title="Reset 3D camera to default view">&#8634; Reset Camera</button>
       </div>
       <div style="padding:10px 14px 16px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;font:12.5px system-ui,sans-serif">
@@ -89,6 +90,8 @@
     host.querySelectorAll("[data-p3cam]").forEach((btn) => {
       btn.addEventListener("click", () => setCameraPreset(btn.getAttribute("data-p3cam")));
     });
+    const p3ResetBtn = document.getElementById("p3-cam-reset");
+    if (p3ResetBtn) p3ResetBtn.addEventListener("click", () => setCameraPreset("iso"));
     const texChk = document.getElementById("p3-tex-chk");
     const texOp = document.getElementById("p3-tex-op");
     const texVal = document.getElementById("p3-tex-val");
@@ -200,6 +203,9 @@
 
   function setCameraPreset(preset) {
     if (!camera || !controls) return;
+    host.querySelectorAll("[data-p3cam]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-p3cam") === preset);
+    });
     camera.up.set(0, 0, 1);
     if (preset === "iso") {
       camera.position.set(7600, 6200, 7400);
@@ -214,7 +220,10 @@
       camera.position.set(CX, CY - 200, 13500);
       controls.target.set(CX, CY, CZ);
     }
+    const prevDamp = controls.enableDamping;
+    controls.enableDamping = false;
     controls.update();
+    controls.enableDamping = prevDamp;
   }
 
   function interpPts(kf, t) {

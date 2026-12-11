@@ -348,7 +348,10 @@
     }[key] || [[0, 28, -18], [-135, -85, 38]];
     R.controls.target.set(...V[0]);
     R.camera.position.set(...V[1]);
+    const prevDamp = R.controls.enableDamping;
+    R.controls.enableDamping = false;
     R.controls.update();
+    R.controls.enableDamping = prevDamp;
     R.need = true;
   }
 
@@ -625,6 +628,9 @@
         const n = this.shown.find((x) => this.infos[x]);
         if (!n) return;
         runs[n].then((d) => { setView(key, d.geom); this.updateNorth(); });
+      },
+      resetCamera() {
+        this.setView("col79");
       },
       updateNorth() {
         const v = new THREE.Vector3().subVectors(R.controls.target, R.camera.position);

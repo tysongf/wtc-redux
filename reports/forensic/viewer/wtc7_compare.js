@@ -161,6 +161,7 @@
             </span>
           </div>
           <div class="cmp-stage" id="cmp-canvas-wrap">
+            <button type="button" class="cam-reset-btn" id="cmp-cam-reset" title="Reset 3D camera to calibrated video match">&#8634; Reset Camera</button>
             <div class="cmp-orient"><span>&larr; EAST (Col 79 side)</span><span>WEST &rarr;</span></div>
           </div>
           <div id="cmp-sim-hud" class="cmp-status"></div>
@@ -202,6 +203,8 @@
     host.querySelectorAll("[data-cmpcam]").forEach((btn) => {
       btn.addEventListener("click", () => setCameraPreset(btn.getAttribute("data-cmpcam")));
     });
+    const cmpResetBtn = document.getElementById("cmp-cam-reset");
+    if (cmpResetBtn) cmpResetBtn.addEventListener("click", () => setCameraPreset("match"));
     const nbChk = document.getElementById("cmp-neighbors-chk");
     if (nbChk) {
       nbChk.addEventListener("change", () => {
@@ -360,7 +363,10 @@
       camera.position.set(7600, 6200, 7400);
       controls.target.set(CX, CY, CZ);
     }
+    const prevDamp = controls.enableDamping;
+    controls.enableDamping = false;
     controls.update();
+    controls.enableDamping = prevDamp;
   }
 
   function interpPts(kf, t) {

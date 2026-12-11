@@ -34,7 +34,7 @@ body.layout-3d #viewer-app .stage .canvas-wrap{height:min(66vh,680px)}
 #viewer-app .stage.two .pane+.pane{border-left:1px solid var(--line)}
 #viewer-app .stage.rows .pane+.pane{border-left:0;border-top:1px solid var(--line)}
 #viewer-app .stage.rows .canvas-wrap{height:min(82vh,820px)}
-#viewer-app .pane-head{margin:9px;padding:7px 10px;max-width:min(420px,calc(100% - 18px));background:color-mix(in srgb,var(--card) 88%,transparent);
+#viewer-app .pane-head{margin:9px;padding:7px 10px;max-width:min(390px,calc(100% - 140px));background:color-mix(in srgb,var(--card) 88%,transparent);
   border:1px solid var(--line);border-radius:6px;font-size:12.5px}
 #viewer-app .pane-loading{margin:10px;color:var(--muted)}
 #viewer-app .note{margin-top:3px;font-size:12px;color:var(--warn)}

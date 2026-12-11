@@ -49,6 +49,7 @@
       </div>
       <div id="w12-canvas-wrap" style="position:relative;width:100%;height:420px;background:#cfe2f5;border-bottom:1px solid var(--line)">
         <div id="w12-hud" style="position:absolute;top:10px;left:12px;z-index:4;pointer-events:none;font:12px/1.45 ui-monospace,monospace;color:#e5e7eb;background:rgba(15,19,24,.78);padding:7px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.12)"></div>
+        <button type="button" class="cam-reset-btn" id="w12-cam-reset" title="Reset 3D camera to default view">&#8634; Reset Camera</button>
       </div>
       <div class="w12-chart-box" style="padding:10px 14px 16px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;font:12.5px system-ui,sans-serif">
@@ -93,6 +94,8 @@
     host.querySelectorAll("[data-w12cam]").forEach((btn) => {
       btn.addEventListener("click", () => setCameraPreset(btn.getAttribute("data-w12cam")));
     });
+    const resetBtn = document.getElementById("w12-cam-reset");
+    if (resetBtn) resetBtn.addEventListener("click", () => setCameraPreset("iso"));
     document.getElementById("w12-svg").addEventListener("click", (e) => {
       const svg = e.currentTarget;
       const pt = svg.getBoundingClientRect();
@@ -186,6 +189,9 @@
 
   function setCameraPreset(preset) {
     if (!camera || !controls) return;
+    host.querySelectorAll("[data-w12cam]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-w12cam") === preset);
+    });
     camera.up.set(0, 0, 1);
     if (preset === "iso") {
       camera.position.set(14500, -16500, 13200);
@@ -204,7 +210,10 @@
       camera.position.set(0, -250, 26500);
       controls.target.set(0, 0, 8000);
     }
+    const prevDamp = controls.enableDamping;
+    controls.enableDamping = false;
     controls.update();
+    controls.enableDamping = prevDamp;
   }
 
   function interpFrame(kf, t) {
